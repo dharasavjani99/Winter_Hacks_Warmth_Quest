@@ -1,13 +1,22 @@
 {
-  "name": "snowed-in-backend",
-  "version": "1.0.0",
-  "description": "Express server for Snowed In: 7 Day Survival",
+  "name": "warmth-quest-backend",
+  "version": "1.1.0",
+  "description": "Express + DynamoDB API for Warmth Quest: 7 Day Survival",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/api.test.js",
+    "create-table": "node scripts/create-table.js"
   },
+  "engines": { "node": ">=18" },
   "license": "MIT",
   "dependencies": {
-    "express": "^4.19.2"
+    "@aws-sdk/client-dynamodb": "^3.600.0",
+    "@aws-sdk/lib-dynamodb": "^3.600.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0"
   }
 }

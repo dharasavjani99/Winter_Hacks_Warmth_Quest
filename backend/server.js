@@ -1,18 +1,11 @@
-// Minimal Express server: serves the game's frontend and a health-check endpoint.
-// The game logic itself runs entirely in the browser (frontend/game.js).
-const path = require("path");
-const express = require("express");
+// Warmth Quest backend entry point.
+const config = require("./src/config");
+const { createStore } = require("./src/db");
+const { createApp } = require("./src/app");
 
-const app = express();
-const PORT = process.env.PORT || 3000;
-const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
+const db = createStore();
+const app = createApp(db);
 
-app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", game: "Snowed In: 7 Day Survival" });
-});
-
-app.use(express.static(FRONTEND_DIR));
-
-app.listen(PORT, () => {
-  console.log(`Snowed In running at http://localhost:${PORT}`);
+app.listen(config.port, () => {
+  console.log(`Warmth Quest running at http://localhost:${config.port}  (storage: ${db.kind})`);
 });
