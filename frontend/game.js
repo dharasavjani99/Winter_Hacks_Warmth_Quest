@@ -22,7 +22,8 @@ const DAYS=[
   ["Dump the dust outside",()=>S.d3.dumped>=3,()=>Math.min(3,S.d3.dumped)+"/3"]]},
  {h:"Day 4: Food is running low",p:"Coming next. The prototype ends here.",req:null}];
 const SLEEP=[["Warmth 60 or more",()=>S.st.w>=60],["Hunger 50 or more",()=>S.st.h>=50],["Thirst 50 or more",()=>S.st.t>=50]];
-let S={over:false,d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0},st:{w:55,h:70,t:70,e:90}};
+const fresh=()=>({over:false,d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0},st:{w:55,h:70,t:70,e:90}});
+let S=fresh();
 const clamp=v=>Math.max(0,Math.min(100,v));
 
 function render(){
@@ -36,13 +37,14 @@ function render(){
   $("bar").innerHTML=h;
   document.querySelectorAll(".sl[data-k]").forEach(b=>b.onclick=()=>use(b.dataset.k));
   checkDeath();
+  Save.touch();
 }
 function checkDeath(){
   const why=S.st.w<=0?"You froze. Your warmth ran out.":S.st.h<=0?"You starved. Your hunger bar ran out.":S.st.t<=0?"You collapsed from thirst.":null;
   if(!why||S.over)return;
   keys={};tgt=null;
   open(`<h3>Game over</h3><p>${why}<br>You reached day ${S.day+1}.</p><button class="pb" id="again">Start again</button>`);
-  $("again").onclick=()=>location.reload();S.over=true;
+  const wipe=Save.reset();$("again").onclick=()=>wipe.finally(()=>location.reload());S.over=true;
 }
 function use(k){
   if(k=="water"){S.inv.water--;S.st.t=clamp(S.st.t+30);render()}
@@ -273,6 +275,29 @@ $("act").onpointerdown=e=>{e.preventDefault();const n=nearest();if(!modalOn()&&n
 $("bag").onclick=goal;
 $("exp").onclick=()=>{open(`<h3>Explore</h3><p>Where to?</p><button class="pb" data-l="cabin">🏠 Cabin yard</button><button class="pb" data-l="forest">🌲 Forest</button><button class="pb" data-l="woods">🪓 Lumber camp</button><button class="pb alt" id="c">Stay here</button>`);
   $("card").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>go(b.dataset.l));$("c").onclick=close};
-$("hero").src=IMG.sprite;render();go("cabin");requestAnimationFrame(t=>{lastT=t;frame(t)});
-open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>Warmth Quest</h3><p style="margin:0">Heading home from a long trip, you find the tunnel buried by snow. Crews need a week to clear it, with a storm on the way. The only shelter is an empty cabin nearby. Survive seven days.</p></div></div><button class="pb" id="ok">Start day 1</button>`);
-$("ok").onclick=()=>{close();goal()};
+function applySave(d){
+  const f=fresh(),o=x=>(x&&typeof x==="object"&&!Array.isArray(x))?x:{};
+  S=Object.assign(f,d,{over:false});
+  S.d3=Object.assign(fresh().d3,o(d.d3));S.cnt=Object.assign(fresh().cnt,o(d.cnt));
+  S.inv=Object.assign(fresh().inv,o(d.inv));S.st=Object.assign(fresh().st,o(d.st));
+  S.box={fridge:{...o(o(d.box).fridge)},cupboard:{...o(o(d.box).cupboard)}};
+  if(!SC[S.loc])S.loc="cabin";
+}
+$("hero").src=IMG.sprite;
+(async()=>{
+  const saved=await Save.init();
+  let resume=false;
+  if(saved){try{applySave(saved);resume=saved.day>0||saved.coins>0||saved.a>0||saved.loc!=="cabin"}catch(e){console.warn(e);S=fresh()}}
+  render();go(S.loc);requestAnimationFrame(t=>{lastT=t;frame(t)});
+  Save.ready();
+  setTimeout(()=>{
+  if(resume){
+    open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>Welcome back</h3><p style="margin:0">Your progress was saved. You are on day ${S.day+1} with ${S.coins} 🪙.</p></div></div><button class="pb" id="ok">Continue</button><button class="pb alt" id="nw">New game</button>`);
+    $("ok").onclick=()=>{close();goal()};
+    $("nw").onclick=()=>{Save.reset().finally(()=>location.reload())};
+  }else{
+    open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>Warmth Quest</h3><p style="margin:0">Heading home from a long trip, you find the tunnel buried by snow. Crews need a week to clear it, with a storm on the way. The only shelter is an empty cabin nearby. Survive seven days.</p></div></div><button class="pb" id="ok">Start day 1</button>`);
+    $("ok").onclick=()=>{close();goal()};
+  }
+  },400); // wait for go() to finish, it closes any open card
+})();
