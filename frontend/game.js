@@ -1,6 +1,6 @@
 const IMG={cabin:"cabin.jpg",forest:"forest.jpg",woods:"woods.jpg",inside:"inside.jpg",hero:"hero.jpg",sprite:"sprite.png"};
 const $=i=>document.getElementById(i);
-const IT={snow:["❄️","Snow"],wood:["🪵","Wood"],water:["💧","Water"],berries:["🍓","Berries"]};
+const IT={snow:["❄️","Snow"],wood:["🪵","Wood"],water:["💧","Water"],berries:["🍓","Berries"],dust:["🗑️","Dust"]};
 const C=k=>S.cnt[k],I=k=>S.inv[k];
 const DAYS=[
  {h:"Day 1: Melt snow",p:"Learn the cabin routine: snow to water, fire for warmth, berries for food.",req:[
@@ -13,14 +13,21 @@ const DAYS=[
   ["Store 3 wood in the cupboard",()=>(S.box.cupboard.wood||0)>=3,()=>Math.min(3,S.box.cupboard.wood||0)+"/3"],
   ["Keep 2 water in your pack",()=>I("water")>=2,()=>Math.min(2,I("water"))+"/2"],
   ["Add 2 logs to the fire",()=>C("fire")>=2,()=>Math.min(2,C("fire"))+"/2"]]},
- {h:"Day 3: Blankets and cleaning",p:"Coming next. Days 3 to 7 reuse the same scenes, hotbar and mini-games.",req:null}];
+ {h:"Day 3: Blankets and cleaning",p:"The nights are freezing. Find the old blankets, wash them, dry them on a wooden stand, and clean the cabin.",req:[
+  ["Solve the puzzles and find 2 blankets",()=>S.d3.found.length>=2,()=>S.d3.found.length+"/2"],
+  ["Wash the blankets at the fireplace (2 water)",()=>S.d3.washed,()=>+S.d3.washed+"/1"],
+  ["Build a wooden stand (4 wood)",()=>S.d3.stand,()=>+S.d3.stand+"/1"],
+  ["Squeeze the blankets dry 3 times",()=>S.d3.sq>=3,()=>S.d3.sq+"/3"],
+  ["Sweep 3 places in the cabin",()=>S.d3.swept.length>=3,()=>S.d3.swept.length+"/3"],
+  ["Dump the dust outside",()=>S.d3.dumped>=3,()=>Math.min(3,S.d3.dumped)+"/3"]]},
+ {h:"Day 4: Food is running low",p:"Coming next. The prototype ends here.",req:null}];
 const SLEEP=[["Warmth 60 or more",()=>S.st.w>=60],["Hunger 50 or more",()=>S.st.h>=50],["Thirst 50 or more",()=>S.st.t>=50]];
-let S={day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0},st:{w:55,h:70,t:70,e:90}};
+let S={over:false,d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0},st:{w:55,h:70,t:70,e:90}};
 const clamp=v=>Math.max(0,Math.min(100,v));
 
 function render(){
   const tm=["Morning","Noon","Evening","Night"][Math.min(3,Math.floor(S.a/4))];
-  $("pill").innerHTML=`<span>📅 Day ${S.day+1}</span><span>☀️ ${tm}</span><span>🪙 ${S.coins}</span>`;
+  $("pill").innerHTML=`<span>📅 Day ${S.day+1}</span><span>☀️ ${tm}</span><span>🪙 ${S.coins}</span>${Math.min(S.st.w,S.st.h,S.st.t)<=20?"<span>⚠️ Low!</span>":""}${pillX()}`;
   const rows=[["🌡️","Warmth","w","#d9453a"],["🍖","Hunger","h","#f0a030"],["💧","Thirst","t","#4aa3e8"],["⚡","Energy","e","#5cc24a"]];
   $("stats").innerHTML=rows.map(r=>`<div class="st"><span>${r[0]}</span><div class="tr" title="${r[1]}"><i style="width:${S.st[r[2]]}%;background:${r[3]}"></i></div></div>`).join("");
   const items=Object.keys(IT).filter(k=>S.inv[k]>0);
@@ -28,21 +35,29 @@ function render(){
   for(let i=0;i<5;i++){const k=items[i];h+=k?`<button class="sl" data-k="${k}" aria-label="${IT[k][1]}">${IT[k][0]}<small>${S.inv[k]}</small></button>`:`<button class="sl" disabled></button>`}
   $("bar").innerHTML=h;
   document.querySelectorAll(".sl[data-k]").forEach(b=>b.onclick=()=>use(b.dataset.k));
+  checkDeath();
+}
+function checkDeath(){
+  const why=S.st.w<=0?"You froze. Your warmth ran out.":S.st.h<=0?"You starved. Your hunger bar ran out.":S.st.t<=0?"You collapsed from thirst.":null;
+  if(!why||S.over)return;
+  keys={};tgt=null;
+  open(`<h3>Game over</h3><p>${why}<br>You reached day ${S.day+1}.</p><button class="pb" id="again">Start again</button>`);
+  $("again").onclick=()=>location.reload();S.over=true;
 }
 function use(k){
   if(k=="water"){S.inv.water--;S.st.t=clamp(S.st.t+30);render()}
   else if(k=="berries"){S.inv.berries--;S.st.h=clamp(S.st.h+20);render()}
-  else say(`${IT[k][1]} is a crafting item. Use it at the cabin fireplace.`);
+  else if(k=="dust")say("Dump this outside, away from the cabin.","Dust");else say(`${IT[k][1]} is a crafting item. Use it at the cabin fireplace.`);
 }
 function done(){const r=DAYS[S.day].req;return !!r&&r.every(x=>x[1]())}
 const ready=()=>SLEEP.every(x=>x[1]());
 const ck=(l,ok,x)=>`<div class="ck ${ok?"ok":""}">${ok?"✅":"⬜"} ${l}${x?" ("+x+")":""}</div>`;
-function open(h){$("card").innerHTML=h;$("modal").classList.add("on")}
-function close(){$("modal").classList.remove("on");$("card").innerHTML="";render()}
+function open(h){if(S.over)return;$("card").innerHTML=h;$("modal").classList.add("on")}
+function close(){if(S.over)return;$("modal").classList.remove("on");$("card").innerHTML="";render()}
 function say(t,t2){open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>${t2||""}</h3><p style="margin:0">${t}</p></div></div><button class="pb" id="ok">OK</button>`);$("ok").onclick=close}
 function tick(){S.a++;const s=S.st;s.e=clamp(s.e-5);s.h=clamp(s.h-3);s.t=clamp(s.t-4);if(S.loc!="inside")s.w=clamp(s.w-5)}
 function win(items,coins,msg){
-  for(const k in items)S.inv[k]+=items[k];S.coins+=coins;tick();
+  for(const k in items)S.inv[k]+=items[k];S.coins+=coins;tick();render();
   open(`<h3>${msg}</h3><div class="rw">${Object.entries(items).map(([k,v])=>`+${v} ${IT[k][0]}`).join("  ")}  +${coins} 🪙</div><p>Added to your hotbar.</p><button class="pb" id="ok">Continue</button>`);$("ok").onclick=close}
 function fail(m,r){open(`<h3>${m}</h3><button class="pb" id="r">Try again</button><button class="pb alt" id="c">Leave</button>`);$("r").onclick=r;$("c").onclick=close}
 function tired(){if(S.st.e<5){say("You’re too tired. Rest or sleep in the cabin first.","Exhausted");return true}return false}
@@ -80,13 +95,14 @@ function melt(){
     if(prog>=4){run=false;S.inv.snow-=2;S.inv.wood-=1;S.st.w=clamp(S.st.w+10);S.cnt.melt++;win({water:2},10,"Fresh water")}else requestAnimationFrame(loop)}
   requestAnimationFrame(t=>{last=t;loop(t)});
 }
-function fire(){open(`<h3>Fireplace</h3><p>The fire is crackling. What now?</p><button class="pb" id="m">Melt snow</button><button class="pb alt" id="a">Add a log (+warmth)</button><button class="pb alt" id="c">Close</button>`);
+function fire(){const d=S.day==2?S.d3:null;open(`<h3>Fireplace</h3><p>The fire is crackling. What now?</p><button class="pb" id="m">Melt snow</button><button class="pb alt" id="a">Add a log (+warmth)</button>${d&&!d.washed?'<button class="pb alt" id="wash">🧺 Wash blankets (2 water)</button>':""}<button class="pb alt" id="c">Close</button>`);
+  if($("wash"))$("wash").onclick=()=>{if(d.found.length<2)return say("Find both blankets first.","Not yet");if(S.inv.water<2)return say("You need 2 💧 water. Melt some snow first.","Not enough");S.inv.water-=2;d.washed=true;tick();render();say("The blankets are clean but soaking wet. Build a wooden stand and hang them to dry.","Washed")};
   $("m").onclick=melt;$("c").onclick=close;
   $("a").onclick=()=>{if(S.inv.wood<1){say("No wood to burn. Chop some at the lumber camp.","Out of wood");return}S.inv.wood--;S.cnt.fire++;S.st.w=clamp(S.st.w+20);close()}}
 function bed(){const ok=done()&&ready();open(`<h3>Bed</h3>${checks()}<p style="margin-top:8px">${ok?"All set. Sleep to start the next day.":"Finish the checklist to sleep. You can still rest."}</p><button class="pb" id="s" ${ok?"":"disabled"}>Sleep until day ${S.day+2}</button><button class="pb alt" id="r">Rest a while (+30 energy)</button><button class="pb alt" id="c">Close</button>`);
   $("c").onclick=close;$("r").onclick=()=>{S.st.e=clamp(S.st.e+30);S.st.h=clamp(S.st.h-5);S.a++;close()};
-  $("s").onclick=()=>{if(S.day>=2)return;S.day++;S.a=0;S.cnt={melt:0,fire:0,chop:0,berry:0};S.inv.berries=Math.floor(S.inv.berries/2);S.st.e=100;S.st.h=clamp(S.st.h-15);S.st.t=clamp(S.st.t-15);S.st.w=clamp(S.st.w-10);
-    say(S.day==1?"You slept by the embers. Berries left in your pack spoiled overnight, so keep food in the fridge. The wind is louder today.":"This is where the next objective begins. The prototype ends here.","Day "+(S.day+1))}}
+  $("s").onclick=()=>{if(S.day>=3)return;const warm=S.d3.sq>=3;S.day++;S.a=0;S.cnt={melt:0,fire:0,chop:0,berry:0};S.inv.berries=Math.floor(S.inv.berries/2);S.st.e=100;S.st.h=clamp(S.st.h-15);S.st.t=clamp(S.st.t-15);S.st.w=clamp(S.st.w-(warm?0:10));drawHS();render();
+    say(S.day==1?"You slept by the embers. Berries left in your pack spoiled overnight, so keep food in the fridge. The wind is louder today.":S.day==2?"The night was bitterly cold. There must be some old blankets somewhere in this cabin.":"Clean blankets kept you warm all night. Food is running low. The prototype ends here.","Day "+(S.day+1))}}
 function checks(){const d=DAYS[S.day];return (d.req?`<p style="margin:6px 0 2px">Objectives</p>`+d.req.map(x=>ck(x[0],x[1](),x[2]())).join(""):"")+`<p style="margin:10px 0 2px">Before you sleep</p>`+SLEEP.map(x=>ck(x[0],x[1]())).join("")}
 function goal(){const d=DAYS[S.day];open(`<h3>${d.h}</h3><p>${d.p}</p>${checks()}<button class="pb" id="ok">OK</button>`);$("ok").onclick=close}
 function store(key,name,ok){
@@ -101,13 +117,85 @@ function store(key,name,ok){
     $("card").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;bx[k]--;S.inv[k]++;draw()});
     $("c").onclick=close};
   draw()}
+function pillX(){const d=S.d3;return S.day==2&&d.hung&&d.sq<3?`<span id="cd">${d.due?"💧 Squeeze blankets!":"⏳ "+(60-d.t)+"s"}</span>`:""}
+setInterval(()=>{const d=S.d3;if(S.over||!d.hung||d.sq>=3||d.due)return;d.t++;if(d.t>=60){d.due=true;render()}else{const c=$("cd");if(c)c.textContent="⏳ "+(60-d.t)+"s"}},1000);
+
+/* Puzzle: match the patches to untie the blanket */
+function blanket(id){const f=S.d3.found;if(f.includes(id))return say("Nothing else in here.","Empty");if(tired())return;
+  const pairs=id=="basket"?3:4,sy=["🧵","🧶","🪡","🧣"].slice(0,pairs),deck=[...sy,...sy].sort(()=>Math.random()-.5);
+  let a1=null,lock=false,matched=0,moves=0;
+  open(`<h3>Tangled blanket</h3><p>A blanket is knotted up in here. Match the patches to untie it.</p><div class="mg" id="g"></div><p id="mv">Moves: 0</p><button class="pb alt" id="c">Leave</button>`);
+  $("c").onclick=close;
+  deck.forEach(s=>{const b=document.createElement("button");b.className="mc";b.textContent="❔";b.setAttribute("aria-label","Patch");
+    b.onclick=()=>{if(lock||b.classList.contains("up"))return;b.classList.add("up");b.textContent=s;
+      if(!a1){a1=b;return}
+      moves++;$("mv").textContent="Moves: "+moves;
+      if(a1.textContent==s){a1=null;if(++matched==pairs){f.push(id);tick();render();say(`The knots come loose and you pull out a dusty old blanket. (${f.length}/2)`,"Blanket found!")}}
+      else{lock=true;const p=a1;a1=null;setTimeout(()=>{p.classList.remove("up");p.textContent="❔";b.classList.remove("up");b.textContent="❔";lock=false},650)}};
+    $("g").appendChild(b)})}
+
+/* Mini-game: steer the broom and push dust and leaves into the dustpan */
+function sweep(id){
+  const nm={bedroom:"bedroom",living:"living room",dining:"dining area"}[id],sw=S.d3.swept;
+  if(sw.includes(id))return say("This spot is already spotless.","Tidy");if(tired())return;
+  open(`<h3>Sweep the ${nm}</h3><p>Drag (or use WASD) to move the broom. Push the dust and leaves into the dustpan on the right.</p><canvas id="cv" width="360" height="240" style="width:100%;border-radius:10px;border:3px solid var(--edge);background:#6b4a2e;touch-action:none"></canvas><p id="sp"></p><button class="pb alt" id="c">Leave</button>`);
+  const cv=$("cv"),g=cv.getContext("2d"),W=360,H=240,pan={x:300,y:70,h:100};
+  let bx=60,by=120,tx=60,ty=120,run=true,last=0;const kk={},ds=[];
+  for(let i=0;i<26;i++)ds.push({x:30+Math.random()*230,y:20+Math.random()*200,vx:0,vy:0,leaf:i%3==0});
+  const kd=e=>{kk[kn(e)]=true;if(e.key.startsWith("Arrow"))e.preventDefault()},ku=e=>{kk[kn(e)]=false};
+  addEventListener("keydown",kd);addEventListener("keyup",ku);
+  const end=()=>{run=false;removeEventListener("keydown",kd);removeEventListener("keyup",ku)};
+  $("c").onclick=()=>{end();close()};
+  const mv=e=>{const r=cv.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*W;ty=(e.clientY-r.top)/r.height*H};
+  cv.onpointermove=mv;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);mv(e)};
+  function loop(t){if(!run)return;if(!modalOn())return end();
+    const dt=Math.min((t-last)/1000,.05)||.016;last=t;
+    if(kk.a||kk.ArrowLeft)tx-=170*dt;if(kk.d||kk.ArrowRight)tx+=170*dt;if(kk.w||kk.ArrowUp)ty-=170*dt;if(kk.s||kk.ArrowDown)ty+=170*dt;
+    tx=Math.max(10,Math.min(W-10,tx));ty=Math.max(10,Math.min(H-10,ty));
+    const ox=bx,oy=by;bx+=(tx-bx)*Math.min(1,12*dt);by+=(ty-by)*Math.min(1,12*dt);const vx=(bx-ox)/dt,vy=(by-oy)/dt;
+    g.clearRect(0,0,W,H);g.fillStyle="#3b2a1b";g.fillRect(pan.x,pan.y,W-pan.x,pan.h);g.fillStyle="#ffe9c2";g.font="12px sans-serif";g.fillText("PAN",pan.x+14,pan.y-6);
+    let left=0;
+    ds.forEach(p=>{if(p.gone)return;const dx=p.x-bx,dy=p.y-by,d=Math.hypot(dx,dy)||1;
+      if(d<28){const k=p.leaf?.6:1;p.vx=vx*.9*k+dx/d*50;p.vy=vy*.9*k+dy/d*50}
+      p.x+=p.vx*dt;p.y+=p.vy*dt;const f=Math.pow(.03,dt);p.vx*=f;p.vy*=f;
+      p.x=Math.max(6,Math.min(W-6,p.x));p.y=Math.max(6,Math.min(H-6,p.y));
+      if(p.x>pan.x&&p.y>pan.y&&p.y<pan.y+pan.h){p.gone=true;return}
+      left++;if(p.leaf){g.font="16px sans-serif";g.fillText("🍂",p.x-8,p.y+6)}else{g.fillStyle="#d8cdbd";g.fillRect(p.x-3,p.y-3,6,6)}});
+    g.font="34px sans-serif";g.fillText("🧹",bx-17,by+12);$("sp").textContent="Left to sweep: "+left;
+    if(!left){end();sw.push(id);win({dust:1},8,"Floor swept")}else requestAnimationFrame(loop)}
+  requestAnimationFrame(t=>{last=t;loop(t)});
+}
+function dump(){const n=I("dust");if(!n)return say("You have no dust to dump. Sweep inside the cabin first.","Nothing to dump");
+  S.inv.dust=0;S.d3.dumped+=n;tick();render();say(`You tip ${n} bag${n>1?"s":""} of dust and leaves into the snow, far from the cabin. (${Math.min(3,S.d3.dumped)}/3)`,"Dumped")}
+
+/* Wooden drying stand: build it, hang the washed blankets, squeeze them every minute */
+function stand(){const d=S.d3;
+  if(!d.stand){open(`<h3>Drying stand</h3><p>Build a wooden stand by the fireplace to hang the blankets. It needs 4 🪵 wood (you have ${S.inv.wood}).</p><button class="pb" id="b">Build the stand</button><button class="pb alt" id="c">Close</button>`);$("c").onclick=close;$("b").onclick=()=>S.inv.wood<4?say("You need 4 🪵 wood. Chop more at the lumber camp.","Not enough"):hammer();return}
+  if(!d.hung){if(!d.washed)return say("The stand is ready. Wash the blankets at the fireplace first.","Stand built");
+    d.hung=true;d.due=true;d.t=0;render();return say("You hang the soaking blankets on the stand. Squeeze them out now, and again every minute. Three squeezes will dry them.","Hung up")}
+  if(d.sq>=3)return say("The blankets are dry and warm.","Dry");
+  if(!d.due)return say(`Still dripping. Come back in ${60-d.t} seconds.`,"Wait a bit");
+  squeeze()}
+function hammer(){if(tired())return;let hits=0,pos=0,dir=1,run=true,last=0;const zs=38,zw=24;
+  open(`<h3>Build the stand</h3><p>Hit the nails when the marker is in the green zone. 4 hits.</p><div class="bar"><div class="zone" style="left:${zs}%;width:${zw}%"></div><div class="mark" id="mk"></div></div><div class="pips" id="pp"></div><button class="pb" id="sw">🔨 Hammer</button>`);
+  const mk=$("mk"),pp=$("pp"),upd=()=>pp.textContent="🔩".repeat(hits)+"▫️".repeat(4-hits);
+  function loop(t){if(!run||!modalOn())return;const dt=Math.min((t-last)/1000,.1)||.016;last=t;pos+=dir*dt*(75+hits*20);if(pos>=100){pos=100;dir=-1}if(pos<=0){pos=0;dir=1}mk.style.left=`calc(${pos}% - ${pos*.08}px)`;requestAnimationFrame(loop)}
+  $("sw").onclick=()=>{if(!run)return;if(pos>=zs-2&&pos<=zs+zw){hits++;upd();if(hits>=4){run=false;S.inv.wood-=4;S.d3.stand=true;tick();render();say("A sturdy wooden stand now stands by the fireplace.","Stand built")}}else pp.textContent="Missed! Aim for green."};
+  upd();requestAnimationFrame(t=>{last=t;loop(t)})}
+function squeeze(){const d=S.d3;let v=0,run=true,last=0;
+  open(`<h3>Squeeze the blankets</h3><p>Tap fast to wring out the water. Squeeze ${d.sq+1} of 3.</p><div class="bar" style="height:26px"><div class="zone" id="sf" style="background:#4aa3e8;width:0"></div></div><button class="pb" id="t">💧 Squeeze!</button><button class="pb alt" id="c">Leave</button>`);
+  $("c").onclick=()=>{run=false;close()};const sf=$("sf");
+  function loop(t){if(!run||!modalOn())return;const dt=Math.min((t-last)/1000,.1)||.016;last=t;v=Math.max(0,v-22*dt);sf.style.width=v+"%";requestAnimationFrame(loop)}
+  $("t").onclick=()=>{if(!run)return;v+=8;sf.style.width=Math.min(100,v)+"%";if(v>=100){run=false;d.sq++;d.due=false;d.t=0;tick();S.st.w=clamp(S.st.w+3);render();say(d.sq>=3?"The blankets are finally dry and warm!":`Water pours out. They need another squeeze in a minute. (${d.sq}/3)`,d.sq>=3?"Dry!":"Squeezed")}};
+  requestAnimationFrame(t=>{last=t;loop(t)})}
 const SC={
  cabin:{hs:[
   [30,47,"🚪 Enter cabin",()=>go("inside")],
   [62,53,"🚗 Car",()=>say("The engine is dead and the tank is empty. You’ll need petrol and a spare part. (Day 6)","Car")],
   [52,40,"🧰 Workshop",()=>say("Tools hang on the wall. They’ll matter once the car needs fixing.","Workshop")],
   [91,24,"🚧 Tunnel",()=>say("The tunnel is buried under snow. Rescue crews say it will take a week.","Tunnel")],
-  [93,56,"🪧 Forest trail",()=>go("forest")]]},
+  [93,56,"🪧 Forest trail",()=>go("forest")],
+  [35,84,"🗑️ Dump dust",dump,2]]},
  forest:{hs:[
   [22,32,"🧊 Frozen pond",()=>gather("🧊","snow",8,"Break ice")],
   [37,64,"❄️ Snow drift",()=>gather("❄️","snow",8,"Gather snow")],
@@ -127,7 +215,13 @@ const SC={
   [16,66,"🧊 Fridge",()=>store("fridge","Fridge",["water","berries"])],
   [32,64,"🍳 Kitchen",()=>say("A stove and pans. You’ll cook proper meals here on Day 4.","Kitchen")],
   [81,66,"🗄️ Cupboard",()=>store("cupboard","Cupboard",["snow","wood","water","berries"])],
-  [50,92,"🚪 Go outside",()=>go("cabin",[30,58])]]}
+  [50,92,"🚪 Go outside",()=>go("cabin",[30,58])],
+  [69,64,"🧺 Basket",()=>blanket("basket"),2],
+  [37,22,"👗 Wardrobe",()=>blanket("wardrobe"),2],
+  [34,40,"🧹 Bedroom floor",()=>sweep("bedroom"),2],
+  [58,58,"🧹 Living room",()=>sweep("living"),2],
+  [52,78,"🧹 Dining area",()=>sweep("dining"),2],
+  [70,42,"🪵 Drying stand",stand,2]]}
 };
 const SP={cabin:[45,78,4,97,20],forest:[45,80,6,94,22],woods:[50,80,3,96,14],inside:[50,84,12,88,10]};
 const BK={
@@ -142,15 +236,17 @@ function go(id,pos){
   const sc=$("scene");sc.classList.add("out");
   setTimeout(()=>{
     S.loc=id;$("bg").src=IMG[id];
-    sc.querySelectorAll(".hs").forEach(e=>e.remove());
-    SC[id].hs.forEach(h=>{const b=document.createElement("button");b.className="hs";b.style.left=h[0]+"%";b.style.top=h[1]+"%";b.textContent=h[2];b.onclick=()=>poke(h);h.b=b;sc.appendChild(b)});
+    drawHS();
     const s=pos?[pos[0],pos[1]]:SP[id];P.x=s[0];P.y=s[1];tgt=null;place();
     sc.classList.remove("out");close();
   },$("bg").src?220:0);
 }
+const live=()=>SC[S.loc].hs.filter(h=>h[4]===undefined||h[4]===S.day);
+function drawHS(){const sc=$("scene");sc.querySelectorAll(".hs").forEach(e=>e.remove());
+  live().forEach(h=>{const b=document.createElement("button");b.className="hs";b.style.left=h[0]+"%";b.style.top=h[1]+"%";b.textContent=h[2];b.onclick=()=>poke(h);h.b=b;sc.appendChild(b)})}
 const nearD=()=>$("scene").clientWidth*.1;
 function dist(h){const sc=$("scene");return Math.hypot((P.x-h[0])/100*sc.clientWidth,(P.y-h[1])/100*sc.clientHeight)}
-function nearest(){let b=null,d=1e9;SC[S.loc].hs.forEach(h=>{const k=dist(h);if(k<d){d=k;b=h}});return d<nearD()?b:null}
+function nearest(){let b=null,d=1e9;live().forEach(h=>{const k=dist(h);if(k<d){d=k;b=h}});return d<nearD()?b:null}
 function poke(h){if(modalOn())return;if(dist(h)<nearD())h[3]();else tgt=h}
 function place(){const sc=$("scene"),e=$("hero"),st=$("stage");e.style.left=P.x+"%";e.style.top=P.y+"%";$("sh").style.left=P.x+"%";$("sh").style.top=P.y+"%";e.classList.toggle("flip",P.face<0);st.scrollLeft=P.x/100*sc.clientWidth-st.clientWidth/2}
 function frame(t){
@@ -163,7 +259,7 @@ function frame(t){
     const m=Math.hypot(vx,vy),mv=m>0;let moved=false;
     if(mv){const sp=w*.2*dt/m,b=SP[S.loc];const ox=P.x,oy=P.y,nx=Math.max(b[2],Math.min(b[3],P.x+vx*sp/w*100)),ny=Math.max(b[4],Math.min(96,P.y+vy*sp/h*100));if(!hit(nx,P.y))P.x=nx;if(!hit(P.x,ny))P.y=ny;if(vx)P.face=vx;moved=P.x!=ox||P.y!=oy;if(tgt&&!moved)tgt=null;place()}
     $("hero").classList.toggle("walk",mv&&moved);
-    const n=nearest();SC[S.loc].hs.forEach(k=>k.b&&k.b.classList.toggle("near",k===n));
+    const n=nearest();live().forEach(k=>k.b&&k.b.classList.toggle("near",k===n));
   }
   requestAnimationFrame(frame)}
 const kn=e=>e.key.length==1?e.key.toLowerCase():e.key;
