@@ -1,6 +1,6 @@
 const IMG={cabin:"cabin.jpg",forest:"forest.jpg",woods:"woods.jpg",inside:"inside.jpg",hero:"hero.jpg",sprite:"sprite.png"};
 const $=i=>document.getElementById(i);
-const IT={snow:["❄️","Snow"],wood:["🪵","Wood"],water:["💧","Water"],berries:["🍓","Berries"],dust:["🗑️","Dust"]};
+const IT={snow:["❄️","Snow"],wood:["🪵","Wood"],water:["💧","Water"],berries:["🍓","Berries"],mushroom:["🍄","Mushroom"],fish:["🐟","Fish"],herb:["🌿","Herb"],jam:["🍯","Berry jam"],soup:["🍲","Mushroom soup"],grill:["🍣","Grilled fish"],tea:["🍵","Herbal tea"],medicine:["💊","Medicine"]};
 const C=k=>S.cnt[k],I=k=>S.inv[k];
 const DAYS=[
  {h:"Day 1: Melt snow",p:"Learn the cabin routine: snow to water, fire for warmth, berries for food.",req:[
@@ -18,11 +18,19 @@ const DAYS=[
   ["Wash the blankets at the fireplace (2 water)",()=>S.d3.washed,()=>+S.d3.washed+"/1"],
   ["Build a wooden stand (4 wood)",()=>S.d3.stand,()=>+S.d3.stand+"/1"],
   ["Squeeze the blankets dry 3 times",()=>S.d3.sq>=3,()=>S.d3.sq+"/3"],
-  ["Sweep 3 places in the cabin",()=>S.d3.swept.length>=3,()=>S.d3.swept.length+"/3"],
-  ["Dump the dust outside",()=>S.d3.dumped>=3,()=>Math.min(3,S.d3.dumped)+"/3"]]},
- {h:"Day 4: Food is running low",p:"Coming next. The prototype ends here.",req:null}];
+  ["Sweep 3 places in the cabin",()=>S.d3.swept.length>=3,()=>S.d3.swept.length+"/3"]]},
+ {h:"Day 4: Food is running low",p:"The berries won’t last. Unlock recipes from the old recipe book in the kitchen, forage mushrooms and fish, cook, and store food in the fridge.",req:[
+  ["Unlock 3 recipes (pipe puzzles)",()=>Object.keys(S.d4.rec).length>=3,()=>Object.keys(S.d4.rec).length+"/3"],
+  ["Cook all 3 dishes",()=>S.d4.made.length>=3,()=>S.d4.made.length+"/3"],
+  ["Store a dish in the fridge",()=>["jam","soup","grill"].some(k=>(S.box.fridge[k]||0)>0),()=>["jam","soup","grill"].some(k=>(S.box.fridge[k]||0)>0)?"1/1":"0/1"]]},
+ {h:"Day 5: Fever",p:"You’re sick. You move slowly and your energy drains fast. Gather herbs, brew tea, eat a hot meal and take medicine. It takes 5 minutes to work, and resting won’t speed it up.",req:[
+  ["Gather 6 herbs",()=>S.d5.herbs>=6,()=>Math.min(6,S.d5.herbs)+"/6"],
+  ["Brew herbal tea",()=>S.d5.tea>=1,()=>Math.min(1,S.d5.tea)+"/1"],
+  ["Eat a cooked meal",()=>S.d5.ate,()=>+S.d5.ate+"/1"],
+  ["Take medicine and survive 5 minutes",()=>S.d5.done,()=>S.d5.took?(S.d5.done?"done":fmt(D5-S.d5.t)+" left"):"not taken"]]},
+ {h:"Day 6: Repair the car",p:"Coming next. The prototype ends here.",req:null}];
 const SLEEP=[["Warmth 60 or more",()=>S.st.w>=60],["Hunger 50 or more",()=>S.st.h>=50],["Thirst 50 or more",()=>S.st.t>=50]];
-let S={over:false,d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0},st:{w:55,h:70,t:70,e:90}};
+let S={over:false,d4:{rec:{},made:[]},d5:{herbs:0,tea:0,took:false,t:0,done:false,ate:false},d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0},st:{w:55,h:70,t:70,e:90}};
 const clamp=v=>Math.max(0,Math.min(100,v));
 
 function render(){
@@ -32,7 +40,7 @@ function render(){
   $("stats").innerHTML=rows.map(r=>`<div class="st"><span>${r[0]}</span><div class="tr" title="${r[1]}"><i style="width:${S.st[r[2]]}%;background:${r[3]}"></i></div></div>`).join("");
   const items=Object.keys(IT).filter(k=>S.inv[k]>0);
   let h=`<button class="sl axe" aria-label="Axe">🪓</button>`;
-  for(let i=0;i<5;i++){const k=items[i];h+=k?`<button class="sl" data-k="${k}" aria-label="${IT[k][1]}">${IT[k][0]}<small>${S.inv[k]}</small></button>`:`<button class="sl" disabled></button>`}
+  for(let i=0;i<Math.max(5,items.length);i++){const k=items[i];h+=k?`<button class="sl" data-k="${k}" aria-label="${IT[k][1]}">${IT[k][0]}<small>${S.inv[k]}</small></button>`:`<button class="sl" disabled></button>`}
   $("bar").innerHTML=h;
   document.querySelectorAll(".sl[data-k]").forEach(b=>b.onclick=()=>use(b.dataset.k));
   checkDeath();
@@ -44,7 +52,7 @@ function checkDeath(){
   open(`<h3>Game over</h3><p>${why}<br>You reached day ${S.day+1}.</p><button class="pb" id="again">Start again</button>`);
   $("again").onclick=()=>location.reload();S.over=true;
 }
-function use(k){
+function use(k){if(EAT[k])return eat(k);if(k=="medicine")return takeMed();if(["mushroom","fish","herb"].includes(k))return say("Cook or brew this in the kitchen.","Ingredient");
   if(k=="water"){S.inv.water--;S.st.t=clamp(S.st.t+30);render()}
   else if(k=="berries"){S.inv.berries--;S.st.h=clamp(S.st.h+20);render()}
   else if(k=="dust")say("Dump this outside, away from the cabin.","Dust");else say(`${IT[k][1]} is a crafting item. Use it at the cabin fireplace.`);
@@ -55,10 +63,10 @@ const ck=(l,ok,x)=>`<div class="ck ${ok?"ok":""}">${ok?"✅":"⬜"} ${l}${x?" ("
 function open(h){if(S.over)return;$("card").innerHTML=h;$("modal").classList.add("on")}
 function close(){if(S.over)return;$("modal").classList.remove("on");$("card").innerHTML="";render()}
 function say(t,t2){open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>${t2||""}</h3><p style="margin:0">${t}</p></div></div><button class="pb" id="ok">OK</button>`);$("ok").onclick=close}
-function tick(){S.a++;const s=S.st;s.e=clamp(s.e-5);s.h=clamp(s.h-3);s.t=clamp(s.t-4);if(S.loc!="inside")s.w=clamp(s.w-5)}
+function tick(){S.a++;const s=S.st;s.e=clamp(s.e-(S.day==4?9:5));s.h=clamp(s.h-3);s.t=clamp(s.t-4);if(S.loc!="inside")s.w=clamp(s.w-5)}
 function win(items,coins,msg){
   for(const k in items)S.inv[k]+=items[k];S.coins+=coins;tick();render();
-  open(`<h3>${msg}</h3><div class="rw">${Object.entries(items).map(([k,v])=>`+${v} ${IT[k][0]}`).join("  ")}  +${coins} 🪙</div><p>Added to your hotbar.</p><button class="pb" id="ok">Continue</button>`);$("ok").onclick=close}
+  open(`<h3>${msg}</h3><div class="rw">${Object.entries(items).map(([k,v])=>`+${v} ${IT[k][0]}`).join("  ")}  +${coins} 🪙</div><p>${Object.keys(items).length?"Added to your hotbar.":"Nicely done."}</p><button class="pb" id="ok">Continue</button>`);$("ok").onclick=close}
 function fail(m,r){open(`<h3>${m}</h3><button class="pb" id="r">Try again</button><button class="pb alt" id="c">Leave</button>`);$("r").onclick=r;$("c").onclick=close}
 function tired(){if(S.st.e<5){say("You’re too tired. Rest or sleep in the cabin first.","Exhausted");return true}return false}
 
@@ -69,7 +77,7 @@ function gather(em,item,n,name){
   const upd=()=>s.textContent=`${got}/${n}   ${t}s`;
   function spawn(){if(!alive)return;ar.innerHTML="";const b=document.createElement("button");b.className="pile";b.textContent=em;b.setAttribute("aria-label",name);
     b.style.left=(12+Math.random()*76)+"%";b.style.top=(14+Math.random()*72)+"%";
-    b.onclick=()=>{got++;upd();if(got>=n){alive=false;clearInterval(iv);if(item=="berries")S.cnt.berry++;win({[item]:item=="berries"?2:3},10,"Gathered!")}else spawn()};ar.appendChild(b)}
+    b.onclick=()=>{got++;upd();if(got>=n){alive=false;clearInterval(iv);if(item=="berries")S.cnt.berry++;if(item=="herb")S.d5.herbs+=3;win({[item]:item=="berries"?2:3},10,"Gathered!")}else spawn()};ar.appendChild(b)}
   const iv=setInterval(()=>{if(!alive||!$("modal").classList.contains("on")){clearInterval(iv);return}t--;upd();if(t<=0){alive=false;clearInterval(iv);fail("Time ran out",()=>gather(em,item,n,name))}},1000);
   upd();spawn();
 }
@@ -101,12 +109,12 @@ function fire(){const d=S.day==2?S.d3:null;open(`<h3>Fireplace</h3><p>The fire i
   $("a").onclick=()=>{if(S.inv.wood<1){say("No wood to burn. Chop some at the lumber camp.","Out of wood");return}S.inv.wood--;S.cnt.fire++;S.st.w=clamp(S.st.w+20);close()}}
 function bed(){const ok=done()&&ready();open(`<h3>Bed</h3>${checks()}<p style="margin-top:8px">${ok?"All set. Sleep to start the next day.":"Finish the checklist to sleep. You can still rest."}</p><button class="pb" id="s" ${ok?"":"disabled"}>Sleep until day ${S.day+2}</button><button class="pb alt" id="r">Rest a while (+30 energy)</button><button class="pb alt" id="c">Close</button>`);
   $("c").onclick=close;$("r").onclick=()=>{S.st.e=clamp(S.st.e+30);S.st.h=clamp(S.st.h-5);S.a++;close()};
-  $("s").onclick=()=>{if(S.day>=3)return;const warm=S.d3.sq>=3;S.day++;S.a=0;S.cnt={melt:0,fire:0,chop:0,berry:0};S.inv.berries=Math.floor(S.inv.berries/2);S.st.e=100;S.st.h=clamp(S.st.h-15);S.st.t=clamp(S.st.t-15);S.st.w=clamp(S.st.w-(warm?0:10));drawHS();render();
-    say(S.day==1?"You slept by the embers. Berries left in your pack spoiled overnight, so keep food in the fridge. The wind is louder today.":S.day==2?"The night was bitterly cold. There must be some old blankets somewhere in this cabin.":"Clean blankets kept you warm all night. Food is running low. The prototype ends here.","Day "+(S.day+1))}}
+  $("s").onclick=()=>{if(S.day>=5)return;const warm=S.d3.sq>=3;S.day++;S.a=0;S.cnt={melt:0,fire:0,chop:0,berry:0};["berries","mushroom","fish","herb"].forEach(k=>S.inv[k]=Math.floor(S.inv[k]/2));S.st.e=100;S.st.h=clamp(S.st.h-15);S.st.t=clamp(S.st.t-15);S.st.w=clamp(S.st.w-(warm?0:10));drawHS();render();
+    say(S.day==1?"You slept by the embers. Berries left in your pack spoiled overnight, so keep food in the fridge. The wind is louder today.":S.day==2?"The night was bitterly cold. There must be some old blankets somewhere in this cabin.":S.day==3?"Clean blankets kept you warm all night. But the pantry is almost bare and the berries won’t last.":S.day==4?"You wake up shivering with a fever and aching limbs. Everything feels slower.":"The fever has broken. The prototype ends here.","Day "+(S.day+1))}}
 function checks(){const d=DAYS[S.day];return (d.req?`<p style="margin:6px 0 2px">Objectives</p>`+d.req.map(x=>ck(x[0],x[1](),x[2]())).join(""):"")+`<p style="margin:10px 0 2px">Before you sleep</p>`+SLEEP.map(x=>ck(x[0],x[1]())).join("")}
 function goal(){const d=DAYS[S.day];open(`<h3>${d.h}</h3><p>${d.p}</p>${checks()}<button class="pb" id="ok">OK</button>`);$("ok").onclick=close}
 function store(key,name,ok){
-  const bx=S.box[key],cap=12,tot=()=>Object.values(bx).reduce((a,b)=>a+b,0);
+  const bx=S.box[key],cap=16,tot=()=>Object.values(bx).reduce((a,b)=>a+b,0);
   const draw=()=>{
     const mine=Object.keys(IT).filter(k=>S.inv[k]>0&&ok.includes(k)),held=Object.keys(bx).filter(k=>bx[k]>0);
     open(`<h3>${name}</h3><p>Holds ${tot()}/${cap}. ${key=="fridge"?"Keeps food and water fresh.":"Keeps anything safe."}</p>
@@ -117,8 +125,58 @@ function store(key,name,ok){
     $("card").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const k=b.dataset.t;bx[k]--;S.inv[k]++;draw()});
     $("c").onclick=close};
   draw()}
-function pillX(){const d=S.d3;return S.day==2&&d.hung&&d.sq<3?`<span id="cd">${d.due?"💧 Squeeze blankets!":"⏳ "+(60-d.t)+"s"}</span>`:""}
+const D5=300,fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+function pillX(){const d=S.d3,e=S.d5;let x="";
+  if(S.day==2&&d.hung&&d.sq<3)x+=`<span id="cd">${d.due?"💧 Squeeze blankets!":"⏳ "+(60-d.t)+"s"}</span>`;
+  if(S.day==4&&e.took&&!e.done)x+=`<span id="cd5">🤒 ${fmt(D5-e.t)}</span>`;else if(S.day==4&&!e.done)x+="<span>🤒 Sick</span>";return x}
 setInterval(()=>{const d=S.d3;if(S.over||!d.hung||d.sq>=3||d.due)return;d.t++;if(d.t>=60){d.due=true;render()}else{const c=$("cd");if(c)c.textContent="⏳ "+(60-d.t)+"s"}},1000);
+
+/* Day 4: kitchen, recipe pipe puzzles, fishing */
+const RC={jam:["Berry jam",{berries:4}],soup:["Mushroom soup",{mushroom:2,water:1}],grill:["Grilled fish",{fish:1,wood:1}],tea:["Herbal tea",{herb:1,water:1}],medicine:["Medicine",{herb:3,water:1}]};
+const ST={jam:"🍓",soup:"🍄",grill:"🐟"},costTxt=c=>Object.entries(c).map(([k,v])=>v+IT[k][0]).join(" ");
+function kitchen(m){
+  if(S.day<3)return say("The stove is cold. You still have enough berries, so there’s no need to cook yet.","Kitchen");
+  const L=Object.keys(RC).filter(k=>k=="tea"||k=="medicine"?S.day==4:true);
+  open(`<h3>Kitchen</h3>${m?`<p style="color:#9be28f">${m}</p>`:"<p>An old recipe book lies open on the counter. Solve its pipe puzzles to unlock recipes.</p>"}`+L.map(k=>{const un=k=="tea"||k=="medicine"||S.d4.rec[k],ok=Object.entries(RC[k][1]).every(([i,v])=>S.inv[i]>=v);
+    return un?`<button class="pb" data-c="${k}" ${ok?"":"disabled"}>${IT[k][0]} Cook ${RC[k][0]}: ${costTxt(RC[k][1])}</button>`:`<button class="pb alt" data-u="${k}">🔒 Unlock ${RC[k][0]} (puzzle)</button>`}).join("")+`<button class="pb alt" id="c">Close</button>`);
+  $("card").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>cook(b.dataset.c));
+  $("card").querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>pipes(b.dataset.u));$("c").onclick=close}
+function cook(k){const [n,c]=RC[k];if(!Object.entries(c).every(([i,v])=>S.inv[i]>=v))return;
+  Object.entries(c).forEach(([i,v])=>S.inv[i]-=v);S.inv[k]++;
+  if(S.day==3&&["jam","soup","grill"].includes(k)&&!S.d4.made.includes(k))S.d4.made.push(k);
+  if(k=="tea")S.d5.tea++;S.st.w=clamp(S.st.w+3);tick();render();kitchen("Cooked "+n+"! It’s in your hotbar.")}
+function pipes(k){if(tired())return;
+  const COLS=4,ROWS=3,r0=Math.floor(Math.random()*ROWS),T=Array.from({length:ROWS},()=>Array(COLS).fill(null));let cur=r0;
+  for(let c=0;c<COLS;c++){const t=Math.floor(Math.random()*ROWS),dir=t>cur?2:0;let rr=cur,ins=3;
+    while(true){const last=rr==t;T[rr][c]=[ins,last?1:dir];if(last)break;rr+=dir==2?1:-1;ins=(dir+2)%4}cur=t}
+  const r1=cur;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(!T[r][c]){const a=Math.floor(Math.random()*4);T[r][c]=[a,(a+1+Math.floor(Math.random()*3))%4]}
+    for(let n=Math.floor(Math.random()*4);n>0;n--)T[r][c]=T[r][c].map(x=>(x+1)%4)}
+  const ok=()=>{let c=0,r=r0,inS=3,n=0;while(n++<20){const s=T[r][c];if(!s.includes(inS))return false;const o=s[0]==inS?s[1]:s[0];if(o==1&&c==COLS-1)return r==r1;c+=o==1?1:o==3?-1:0;r+=o==2?1:o==0?-1:0;if(c<0||c>=COLS||r<0||r>=ROWS)return false;inS=(o+2)%4}return false};
+  const svg=s=>`<svg viewBox="0 0 40 40">${s.map(x=>`<path d="M20 20L${[20,40,20,0][x]} ${[0,20,40,20][x]}" stroke="#d9a05b" stroke-width="9" stroke-linecap="round" fill="none"/>`).join("")}</svg>`;
+  open(`<h3>Recipe: ${RC[k][0]}</h3><p>Tap tiles to rotate the pipes. Connect ${ST[k]} to the pot 🍲.</p><div class="pg" id="pg"></div><button class="pb alt" id="c">Leave</button>`);$("c").onclick=close;
+  const draw=()=>{let h="";for(let r=0;r<ROWS;r++){h+=`<span>${r==r0?ST[k]:""}</span>`;for(let c=0;c<COLS;c++)h+=`<button class="pt" data-r="${r}" data-c="${c}" aria-label="Pipe">${svg(T[r][c])}</button>`;h+=`<span>${r==r1?"🍲":""}</span>`}
+    $("pg").innerHTML=h;$("pg").querySelectorAll(".pt").forEach(b=>b.onclick=()=>{const r=+b.dataset.r,c=+b.dataset.c;T[r][c]=T[r][c].map(x=>(x+1)%4);
+      if(ok()){S.d4.rec[k]=true;tick();render();say("Recipe unlocked: "+RC[k][0]+". You can cook it in the kitchen now.","Recipe book")}else draw()})};
+  draw();if(ok()){T[r0][0]=T[r0][0].map(x=>(x+1)%4);draw()}}
+function fishing(){if(tired())return;let got=0,st="wait",to;
+  open(`<h3>Ice fishing</h3><p>Wait for the bite, then tap fast. Catch 2 fish.</p><div class="rw" id="fs" style="font-size:40px">🎣</div><button class="pb" id="ft">Wait…</button><button class="pb alt" id="c">Leave</button>`);
+  const b=$("ft");$("c").onclick=()=>{st="x";clearTimeout(to);close()};
+  const arm=()=>{if(st=="x"||!$("fs"))return;st="wait";b.textContent="Wait…";$("fs").textContent="🎣";
+    to=setTimeout(()=>{if(st!="wait"||!$("fs"))return;st="bite";$("fs").textContent="❗";b.textContent="Reel in!";
+      to=setTimeout(()=>{if(st=="bite"&&$("fs")){$("fs").textContent="💨";arm()}},900)},1200+Math.random()*2000)};
+  b.onclick=()=>{if(st=="wait"){clearTimeout(to);$("fs").textContent="🌊";b.textContent="Too early!";setTimeout(arm,600)}
+    else if(st=="bite"){clearTimeout(to);got++;$("fs").textContent="🐟";if(got>=2){st="x";win({fish:2},12,"Two fish caught")}else{st="pause";b.textContent=`Caught ${got}/2`;setTimeout(arm,700)}}};
+  arm()}
+/* Day 5: eating, medicine, fever timer */
+const EAT={jam:{h:35},soup:{h:30,w:15},grill:{h:45},tea:{w:15,t:20}};
+function eat(k){const e=EAT[k],s=S.st;S.inv[k]--;if(e.h)s.h=clamp(s.h+e.h);if(e.w)s.w=clamp(s.w+e.w);if(e.t)s.t=clamp(s.t+e.t);if(S.day==4&&k!="tea")S.d5.ate=true;render()}
+function takeMed(){const d=S.d5;if(S.day!=4)return say("You’re not sick right now.","Medicine");if(d.took)return say("You already took your medicine. Hold on until it works.","Medicine");
+  S.inv.medicine--;d.took=true;d.t=0;render();say("You swallow the bitter medicine. It needs 5 minutes to work. Your bars will drop faster meanwhile, so eat, drink and keep warm. Resting won’t shorten the wait.","Medicine taken")}
+setInterval(()=>{if(S.over||S.day!=4)return;const d=S.d5,s=S.st;s.e=clamp(s.e-(d.took&&!d.done?.1:.05));
+  if(d.took&&!d.done){s.w=clamp(s.w-.12);s.h=clamp(s.h-.1);s.t=clamp(s.t-.12);d.t++;
+    if(d.t>=D5){d.done=true;render();say("The fever finally breaks. The medicine worked and you feel like yourself again.","Recovered")}else{const c=$("cd5");if(c)c.textContent="🤒 "+fmt(D5-d.t)}}
+  const bi=$("stats").querySelectorAll(".tr i");["w","h","t","e"].forEach((k,i)=>bi[i]&&(bi[i].style.width=s[k]+"%"));checkDeath()},1000);
 
 /* Puzzle: match the patches to untie the blanket */
 function blanket(id){const f=S.d3.found;if(f.includes(id))return say("Nothing else in here.","Empty");if(tired())return;
@@ -162,11 +220,9 @@ function sweep(id){
       if(p.x>pan.x&&p.y>pan.y&&p.y<pan.y+pan.h){p.gone=true;return}
       left++;if(p.leaf){g.font="16px sans-serif";g.fillText("🍂",p.x-8,p.y+6)}else{g.fillStyle="#d8cdbd";g.fillRect(p.x-3,p.y-3,6,6)}});
     g.font="34px sans-serif";g.fillText("🧹",bx-17,by+12);$("sp").textContent="Left to sweep: "+left;
-    if(!left){end();sw.push(id);win({dust:1},8,"Floor swept")}else requestAnimationFrame(loop)}
+    if(!left){end();sw.push(id);win({},8,"Floor swept")}else requestAnimationFrame(loop)}
   requestAnimationFrame(t=>{last=t;loop(t)});
 }
-function dump(){const n=I("dust");if(!n)return say("You have no dust to dump. Sweep inside the cabin first.","Nothing to dump");
-  S.inv.dust=0;S.d3.dumped+=n;tick();render();say(`You tip ${n} bag${n>1?"s":""} of dust and leaves into the snow, far from the cabin. (${Math.min(3,S.d3.dumped)}/3)`,"Dumped")}
 
 /* Wooden drying stand: build it, hang the washed blankets, squeeze them every minute */
 function stand(){const d=S.d3;
@@ -194,8 +250,7 @@ const SC={
   [62,53,"🚗 Car",()=>say("The engine is dead and the tank is empty. You’ll need petrol and a spare part. (Day 6)","Car")],
   [52,40,"🧰 Workshop",()=>say("Tools hang on the wall. They’ll matter once the car needs fixing.","Workshop")],
   [91,24,"🚧 Tunnel",()=>say("The tunnel is buried under snow. Rescue crews say it will take a week.","Tunnel")],
-  [93,56,"🪧 Forest trail",()=>go("forest")],
-  [35,84,"🗑️ Dump dust",dump,2]]},
+  [93,56,"🪧 Forest trail",()=>go("forest")]]},
  forest:{hs:[
   [22,32,"🧊 Frozen pond",()=>gather("🧊","snow",8,"Break ice")],
   [37,64,"❄️ Snow drift",()=>gather("❄️","snow",8,"Gather snow")],
@@ -203,18 +258,21 @@ const SC={
   [80,47,"🫐 Blueberries",()=>gather("🍓","berries",6,"Pick berries")],
   [49,23,"🪵 Fallen log",chop],
   [85,66,"🪵 Log stack",chop],
-  [86,35,"🪧 Lumber camp",()=>go("woods")]]},
+  [86,35,"🪧 Lumber camp",()=>go("woods")],
+  [30,50,"🍄 Mushrooms",()=>gather("🍄","mushroom",7,"Pick mushrooms"),[3,4]],
+  [62,74,"🌿 Winter herbs",()=>gather("🌿","herb",6,"Pick herbs"),4]]},
  woods:{hs:[
   [69,41,"🪓 Chop logs",chop],
   [63,22,"🪵 Fallen log",chop],
   [30,68,"🧊 Frozen lake",()=>gather("🧊","snow",8,"Break ice")],
-  [90,50,"🪧 Back to cabin",()=>go("cabin")]]},
+  [90,50,"🪧 Back to cabin",()=>go("cabin")],
+  [16,67,"🎣 Ice fishing",fishing,[3,4]]]},
  inside:{hs:[
   [72,24,"🔥 Fireplace",fire],
   [22,42,"🛏️ Bed",bed],
-  [16,66,"🧊 Fridge",()=>store("fridge","Fridge",["water","berries"])],
-  [32,64,"🍳 Kitchen",()=>say("A stove and pans. You’ll cook proper meals here on Day 4.","Kitchen")],
-  [81,66,"🗄️ Cupboard",()=>store("cupboard","Cupboard",["snow","wood","water","berries"])],
+  [16,66,"🧊 Fridge",()=>store("fridge","Fridge",Object.keys(IT))],
+  [32,64,"🍳 Kitchen",kitchen],
+  [81,66,"🗄️ Cupboard",()=>store("cupboard","Cupboard",Object.keys(IT))],
   [50,92,"🚪 Go outside",()=>go("cabin",[30,58])],
   [69,64,"🧺 Basket",()=>blanket("basket"),2],
   [37,22,"👗 Wardrobe",()=>blanket("wardrobe"),2],
@@ -241,7 +299,7 @@ function go(id,pos){
     sc.classList.remove("out");close();
   },$("bg").src?220:0);
 }
-const live=()=>SC[S.loc].hs.filter(h=>h[4]===undefined||h[4]===S.day);
+const live=()=>SC[S.loc].hs.filter(h=>h[4]===undefined||(Array.isArray(h[4])?h[4].includes(S.day):h[4]===S.day));
 function drawHS(){const sc=$("scene");sc.querySelectorAll(".hs").forEach(e=>e.remove());
   live().forEach(h=>{const b=document.createElement("button");b.className="hs";b.style.left=h[0]+"%";b.style.top=h[1]+"%";b.textContent=h[2];b.onclick=()=>poke(h);h.b=b;sc.appendChild(b)})}
 const nearD=()=>$("scene").clientWidth*.1;
@@ -257,7 +315,7 @@ function frame(t){
     if(vx||vy)tgt=null;
     else if(tgt){const dx=(tgt[0]-P.x)/100*w,dy=(tgt[1]-P.y)/100*h,d=Math.hypot(dx,dy);if(d<nearD()*.7){const a=tgt;tgt=null;a[3]()}else{vx=dx/d;vy=dy/d}}
     const m=Math.hypot(vx,vy),mv=m>0;let moved=false;
-    if(mv){const sp=w*.2*dt/m,b=SP[S.loc];const ox=P.x,oy=P.y,nx=Math.max(b[2],Math.min(b[3],P.x+vx*sp/w*100)),ny=Math.max(b[4],Math.min(96,P.y+vy*sp/h*100));if(!hit(nx,P.y))P.x=nx;if(!hit(P.x,ny))P.y=ny;if(vx)P.face=vx;moved=P.x!=ox||P.y!=oy;if(tgt&&!moved)tgt=null;place()}
+    if(mv){const sp=w*.2*(S.day==4?.55:1)*dt/m,b=SP[S.loc];const ox=P.x,oy=P.y,nx=Math.max(b[2],Math.min(b[3],P.x+vx*sp/w*100)),ny=Math.max(b[4],Math.min(96,P.y+vy*sp/h*100));if(!hit(nx,P.y))P.x=nx;if(!hit(P.x,ny))P.y=ny;if(vx)P.face=vx;moved=P.x!=ox||P.y!=oy;if(tgt&&!moved)tgt=null;place()}
     $("hero").classList.toggle("walk",mv&&moved);
     const n=nearest();live().forEach(k=>k.b&&k.b.classList.toggle("near",k===n));
   }
