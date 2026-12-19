@@ -151,25 +151,6 @@ Useful commands:
 
 **Always open the game at <http://localhost:3000>.** The login is remembered per address, so another port or opening `index.html` directly looks like a new browser (you can still log in again and Continue).
 
-## Use real AWS DynamoDB
-
-1. Install the [AWS CLI](https://aws.amazon.com/cli/) and run `aws configure` with a key that can use DynamoDB. (Never commit keys. `.env` is git-ignored.)
-2. In `backend/.env`: `STORAGE=dynamo`, `AWS_REGION=us-east-1`, `DYNAMO_TABLE=WarmthQuestPlayers`. Delete the `DYNAMO_ENDPOINT`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` lines.
-3. `npm start` creates the table if it is missing (it needs the `dynamodb:CreateTable` permission once; otherwise run `npm run create-table` with an admin profile).
-
-**Table design:** one table, partition key `playerId` (String), on-demand billing (no capacity to manage, pennies for a game).
-
-| Attribute | Type | Meaning |
-|---|---|---|
-| `playerId` | S (key) | Random UUID (or `u#<username>` for a username marker, see below) |
-| `username`, `usernameKey` | S | Display name and its lower-case form |
-| `passwordHash` | S | Salted `scrypt` hash. The password itself is never stored |
-| `tokenHashes` | L | SHA-256 of each active session token (up to 5 devices) |
-| `state` | M | The full game state saved by the client (`null` until Play is pressed) |
-| `day`, `coins` | N | Copied out of `state` so they can be indexed or ranked later |
-| `version` | N | Increments on each save, used to detect conflicting saves |
-| `createdAt`, `updatedAt` | S | ISO timestamps |
-
 ## API reference
 
 Base URL: `http://localhost:3000/api`. All bodies are JSON. Errors look like `{ "error": { "code": "...", "message": "..." } }`.
@@ -267,10 +248,6 @@ node backend/tests/e2e-flow.js
 - [x] **Step 3: Accounts and saving (v1.2).** Sign up / log in, Continue or Restart, Warmth Quest main page, DynamoDB on LocalStack
 - [x] **Step 4: Days 4 to 7** Recipes, fever, petrol and repairs, the ending (in the current game)
 - [x] **Step 5: Polish and Touches**
-
-## Deploy
-
-The frontend is static and can live on GitHub Pages, Netlify or Vercel (publish `frontend/`, and point it at your API URL). The backend runs on any Node host (AWS App Runner, Elastic Beanstalk, Render, Railway) with `npm start`. Give it an IAM role with DynamoDB access to the table instead of access keys, and remove `DYNAMO_ENDPOINT` so it talks to real AWS.
 
 ## License
 
