@@ -12,25 +12,6 @@ function cleanName(raw) {
   return name || "Survivor";
 }
 
-// Accounts -------------------------------------------------------------
-function cleanUsername(raw) {
-  if (typeof raw !== "string") throw new ApiError(400, "bad_username", "Choose a username.");
-  const u = raw.trim();
-  if (!/^[A-Za-z0-9_.-]{3,20}$/.test(u))
-    throw new ApiError(400, "bad_username", "Username must be 3-20 characters: letters, numbers, _ . -");
-  return { display: u, key: u.toLowerCase() };
-}
-function cleanPassword(raw) {
-  if (typeof raw !== "string" || raw.length < 8 || raw.length > 72)
-    throw new ApiError(400, "bad_password", "Password must be 8-72 characters.");
-  return raw;
-}
-function cleanTeam(raw) {
-  if (raw === undefined || raw === null) return "";
-  if (typeof raw !== "string") throw new ApiError(400, "bad_team", "team must be a string");
-  return raw.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 24);
-}
-
 // Validates the game state sent by the frontend (the `S` object in game.js)
 // and returns a small summary we keep as top-level attributes.
 function validateState(state) {
@@ -48,4 +29,4 @@ function validateState(state) {
   return { day: state.day, coins: state.coins };
 }
 
-module.exports = { cleanName, cleanUsername, cleanPassword, cleanTeam, validateState };
+module.exports = { cleanName, validateState };
