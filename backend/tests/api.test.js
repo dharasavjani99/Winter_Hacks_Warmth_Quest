@@ -78,3 +78,65 @@ test("rejects bad credentials and bad state", async () => {
   r = await call("/api/saves/me", { method: "PUT", body: "{nope" }, auth);
   assert.equal(r.status, 400);
 });
+
+test("accounts: sign up, log in, progress persists across logins", async () => {
+  const post = (p, body, auth) => call(p, { method: "POST", body: JSON.stringify(body) }, auth);
+  // validation
+  assert.equal((await post("/api/auth/signup", { username: "a b", password: "longenough1" })).status, 400);
+  assert.equal((await post("/api/auth/signup", { username: "Alice", password: "short" })).status, 400);
+  // sign up
+  let r = await post("/api/auth/signup", { username: "Alice_9", password: "correct horse", team: "Team <b>X" });
+  assert.equal(r.status, 201);
+  const s1 = await r.json();
+  assert.ok(s1.token && s1.playerId);
+  assert.equal(s1.username, "Alice_9");
+  assert.equal(s1.team, "Team bX");
+  assert.equal(s1.hasSave, false);
+  // duplicate (case-insensitive)
+  r = await post("/api/auth/signup", { username: "alice_9", password: "another pass1" });
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).error.code, "username_taken");
+  // save progress
+  r = await call("/api/saves/me", { method: "PUT", body: JSON.stringify({ state: goodState(), expectedVersion: 0 }) }, s1);
+  assert.equal(r.status, 200);
+  // wrong password / unknown user give the same answer
+  r = await post("/api/auth/login", { username: "Alice_9", password: "wrong password" });
+  assert.equal(r.status, 401);
+  const m1 = (await r.json()).error.message;
+  r = await post("/api/auth/login", { username: "nobody_here", password: "wrong password" });
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).error.message, m1);
+  // log in again (different case) → same account, saved progress is there
+  r = await post("/api/auth/login", { username: "ALICE_9", password: "correct horse" });
+  assert.equal(r.status, 200);
+  const s2 = await r.json();
+  assert.equal(s2.playerId, s1.playerId);
+  assert.equal(s2.hasSave, true);
+  assert.notEqual(s2.token, s1.token);
+  r = await call("/api/saves/me", {}, s2);
+  const body = await r.json();
+  assert.equal(body.state.day, 2);
+  assert.equal(body.username, "Alice_9");
+  // both devices stay logged in; logging out one ends only that session
+  assert.equal((await call("/api/saves/me", {}, s1)).status, 200);
+  assert.equal((await post("/api/auth/logout", {}, s1)).status, 204);
+  assert.equal((await call("/api/saves/me", {}, s1)).status, 401);
+  assert.equal((await call("/api/saves/me", {}, s2)).status, 200);
+  // never leak password material
+  assert.ok(!JSON.stringify(body).includes("scrypt"));
+  // start over wipes progress, keeps the account
+  r = await call("/api/saves/me", { method: "DELETE" }, s2);
+  assert.equal(r.status, 200);
+  r = await call("/api/saves/me", {}, s2);
+  assert.equal((await r.json()).state, null);
+  r = await post("/api/auth/login", { username: "alice_9", password: "correct horse" });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).hasSave, false);
+});
+
+test("login attempts are rate limited", async () => {
+  let last;
+  for (let i = 0; i < 12; i++)
+    last = await call("/api/auth/login", { method: "POST", body: JSON.stringify({ username: "ghost", password: "bad password" }) });
+  assert.equal(last.status, 429);
+});

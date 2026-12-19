@@ -11,7 +11,10 @@ function createApp(db) {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "100kb" }));
-  if (config.corsOrigins.length) app.use("/api", cors({ origin: config.corsOrigins }));
+  // Same-origin needs no CORS. In development, also allow the page being opened from another local port
+  // (e.g. VS Code Live Server on :5500) unless CORS_ORIGINS is set explicitly.
+  const localDev = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  app.use("/api", cors({ origin: config.corsOrigins.length ? config.corsOrigins : (o, cb) => cb(null, !o || o === "null" || localDev.test(o)) }));
 
   app.use("/api", rateLimit({
     windowMs: 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false,
@@ -21,6 +24,7 @@ function createApp(db) {
   app.get("/api/health", (req, res) =>
     res.json({ status: "ok", game: config.gameName, storage: db.kind }));
 
+  app.use("/api/auth", require("./routes/accounts")(db));
   app.use("/api/players", require("./routes/players")(db));
   app.use("/api/saves", require("./routes/saves")(db));
   app.use("/api", (req, res, next) => next(new ApiError(404, "not_found", "No such endpoint")));
