@@ -241,8 +241,7 @@ node backend/tests/e2e-flow.js
 - [x] **Step 2: Connect the current game to the API.** Auto-save, "Continue" on load, conflict handling
 - [x] **Step 3: Accounts and saving (v1.2).** Sign up / log in, Continue or Restart, Warmth Quest main page, DynamoDB on LocalStack
 - [x] **Step 4: Days 4 to 7** Recipes, fever, petrol and repairs, the ending (in the current game)
-- [x] **Step 5: Polish** Leaderboard, Phaser port of Days 4 to 7
-
+- [x] **Step 5: Polish and Touches**
 ## Deploy
 
 The frontend is static and can live on GitHub Pages, Netlify or Vercel (publish `frontend/`, and point it at your API URL). The backend runs on any Node host (AWS App Runner, Elastic Beanstalk, Render, Railway) with `npm start`. Give it an IAM role with DynamoDB access to the table instead of access keys, and remove `DYNAMO_ENDPOINT` so it talks to real AWS.
