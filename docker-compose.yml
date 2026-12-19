@@ -1,0 +1,21 @@
+# Local AWS (DynamoDB) for development:  npm run db:up
+# The game saves accounts and progress to the DynamoDB table "WarmthQuestPlayers" inside this container.
+services:
+  localstack:
+    # LocalStack's newest images need a free account token (LOCALSTACK_AUTH_TOKEN). The default tag below is an
+    # older release that runs without one. See the README ("Use LocalStack") for both options.
+    image: ${LOCALSTACK_IMAGE:-localstack/localstack:4.12}
+    container_name: warmthquest-localstack
+    ports:
+      - "127.0.0.1:4566:4566"        # the one LocalStack port; DYNAMO_ENDPOINT points here
+    environment:
+      SERVICES: dynamodb
+      PERSISTENCE: "1"                # keep data across restarts (where your LocalStack plan supports it)
+      LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:-}
+    volumes:
+      - ./localstack-data:/var/lib/localstack
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
