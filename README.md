@@ -145,10 +145,6 @@ Base URL: `http://localhost:3000/api`. All bodies are JSON. Errors look like `{ 
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/health` | no | Status and active storage backend |
-| POST | `/auth/signup` | no | Create an account. Body: `{ username, password, team? }`. Returns `{ playerId, token, username, team, hasSave }`. `409 username_taken` if the name exists (case-insensitive) |
-| POST | `/auth/login` | no | Body: `{ username, password }`. Same response as sign-up. Limited to 10 failed attempts per 15 min per address |
-| POST | `/auth/logout` | yes | Ends this device's session only |
-| DELETE | `/saves/me` | yes | Start over: clears saved progress, keeps the account |
 | POST | `/players` | no | Create a player. Body: `{ "name": "optional" }`. Returns `{ playerId, token, name }`. **The token is shown only once.** |
 | GET | `/saves/me` | yes | Returns `{ playerId, name, version, updatedAt, state }` (`state` is `null` for a new player) |
 | PUT | `/saves/me` | yes | Body: `{ "state": {...}, "expectedVersion": 3 }`. Returns `{ version, updatedAt }`. `409 version_conflict` if `expectedVersion` is stale |
@@ -172,16 +168,6 @@ Invoke-RestMethod -Uri http://localhost:3000/api/saves/me -Headers $h
 **Validation:** the server checks the shape and ranges of every save (day 0 to 6, stats 0 to 100, no negative items or coins, 50 KB max). It does not yet check that progress is *plausible* (for example, jumping from 0 to 5000 coins), which is on the roadmap.
 
 **Rate limits:** 120 requests per minute per address on the API, and 20 new players per hour per address.
-
-## Accounts and saved progress
-
-The game opens on a **Sign up / Log in** screen. Usernames are 3-20 characters (letters, numbers, `_ . -`, case-insensitive) and passwords 8-72 characters. Passwords are stored only as salted `scrypt` hashes. Each login issues a session token (kept in the browser, up to 5 devices at once).
-
-- New account: plays the story, then Day 1.
-- Returning player (log in, or reopen the page while still signed in): restores day, coins, inventory, stats, storage and location, then drops you back in the game.
-- Progress autosaves 2 seconds after any change, every 10 seconds, and when the tab is hidden or closed. The 👤 button in-game has **Save now** and **Save and log out**.
-- Game over or finishing Day 7 clears the save so the next visit starts a new run.
-- DynamoDB needs no schema change: usernames are claimed with marker items (`playerId = "u#<username>"`).
 
 ## Security notes
 

@@ -13,6 +13,4 @@ class VersionConflictError extends Error {
     this.currentVersion = currentVersion;
   }
 }
-class UsernameTakenError extends Error { constructor() { super("username taken"); this.name = "UsernameTakenError"; } }
-
-module.exports = { ApiError, NotFoundError, VersionConflictError, UsernameTakenError };
+module.exports = { ApiError, NotFoundError, VersionConflictError };

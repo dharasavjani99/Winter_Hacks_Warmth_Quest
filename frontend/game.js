@@ -58,7 +58,7 @@ function checkDeath(){
   if(!why||S.over)return;
   keys={};tgt=null;
   open(`<h3>Game over</h3><p>${why}<br>You reached day ${S.day+1}.</p><button class="pb" id="again">Start again</button>`);
-  $("again").onclick=()=>location.reload();S.over=true;Account.finished();
+  $("again").onclick=()=>location.reload();S.over=true;
 }
 function use(k){if(EAT[k])return eat(k);if(k=="medicine")return takeMed();if(["mushroom","fish","herb"].includes(k))return say("Cook or brew this in the kitchen.","Ingredient");
   if(k=="water"){S.inv.water--;S.st.t=clamp(S.st.t+30);render()}
@@ -195,7 +195,7 @@ function results(){const s=S.st,avg=Math.round((s.w+s.h+s.t+s.e)/4),stored=[...O
   const pts=avg+Math.min(30,Math.floor(S.coins/20))+Math.min(20,stored*2)+(S.d3.sq>=3?10:0)+(S.d5.done?10:0);
   const rk=pts>=130?["Master survivor","⭐⭐⭐","You planned ahead, stocked up and stayed warm. You didn’t just survive the week, you owned it."]:pts>=90?["Seasoned survivor","⭐⭐","A few close calls, but you kept your head and made it home in one piece."]:["Barely made it","⭐","Cold, hungry and worn out, but you made it. Next time, stock up and keep the fire going."];
   open(`<h3>🏠 ${S.player.name}, you made it!</h3><p>Seven days snowed in, and you survived every one.</p><div class="rw">${rk[1]} ${rk[0]}</div><p>${rk[2]}</p><div style="text-align:left"><div class="ck">📅 Days survived: 7</div><div class="ck">🌡️ Average condition: ${avg}%</div><div class="ck">💰 Money left: ₹${S.coins}</div><div class="ck">🥫 Food stored: ${stored}</div><div class="ck">🛌 Blankets dried: ${S.d3.sq>=3?"yes":"no"}</div><div class="ck">🤒 Fever beaten: ${S.d5.done?"yes":"no"}</div><div class="ck">⭐ Score: ${pts} / 170</div></div><button class="pb" id="again">Play again</button>`);
-  $("again").onclick=()=>location.reload();Account.finished()}
+  $("again").onclick=()=>location.reload()}
 
 /* Day 4: kitchen, recipe pipe puzzles, fishing */
 const RC={jam:["Berry jam",{berries:4}],soup:["Mushroom soup",{mushroom:2,water:1}],grill:["Grilled fish",{fish:1,wood:1}],tea:["Herbal tea",{herb:1,water:1}],medicine:["Medicine",{herb:3,water:1}]};
@@ -402,9 +402,8 @@ $("exp").onclick=()=>{open(`<h3>Explore</h3><p>Where to?</p><button class="pb" d
   $("card").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>go(b.dataset.l));$("c").onclick=close};
 $("hero").src=IMG.sprite;render();go("cabin");requestAnimationFrame(t=>{lastT=t;frame(t)});
 function intro(){const el=$("intro"),nm=()=>S.player.name;
-  const title=()=>Account.start({
-    onNew:u=>{S.player.name=u.username;S.player.team=u.team||"";slide(0)},          // brand-new run: play the story
-    onResume:(saved,u)=>{resumeGame(saved,u)}});                                     // returning player: straight back into the game
+  const title=()=>{el.innerHTML=`<div class="ibox"><div style="font-size:54px">❄️</div><h1>Snowed In</h1><p>A 7-day winter survival story</p><label>Your name<input id="nm" maxlength="16" placeholder="Enter your name" autocomplete="off"></label><label>College or team (optional)<input id="tm" maxlength="24" autocomplete="off"></label><button class="pb" id="go">Start the game</button><p class="sm">Move with WASD or arrow keys, interact with E. Your details stay on this device.</p></div>`;
+    $("go").onclick=()=>{const v=$("nm").value.trim();if(!v){$("nm").classList.add("bad");$("nm").placeholder="Please enter your name";$("nm").focus();return}S.player.name=v;S.player.team=$("tm").value.trim();slide(0)}};
   const SL=()=>[
     {img:"intro1",t:`${nm()} had been away on a long trip, and the road home finally felt close.`},
     {img:"intro2",t:`But up ahead, the tunnel was completely buried in snow. There was no way through.`},
@@ -412,15 +411,7 @@ function intro(){const el=$("intro"),nm=()=>S.player.name;
     {img:"cabinCut",t:`Through the falling snow, ${nm()} spots a house nearby. It’s empty and abandoned. With nowhere else to go, ${nm()} decides to stay there until the tunnel opens.<br><b>Survive 7 days and find your way home.</b>`}];
   const slide=i=>{const L=SL(),s=L[i],last=i==L.length-1;
     el.innerHTML=`<div class="cs"><img class="${s.dim?"dim":""}" src="${IMG[s.img]}" alt=""><div class="cap">${s.t}</div><div class="ib"><button class="pb alt" id="sk">Skip</button><button class="pb" id="nx">${last?"Begin Day 1":"Next"}</button></div></div>`;
-    const end=()=>{document.body.classList.remove("intro");render();goal();Account.touch()};
+    const end=()=>{document.body.classList.remove("intro");render();goal()};
     $("sk").onclick=end;$("nx").onclick=()=>last?end():slide(i+1)};
   title()}
-/* Accounts: restore a saved run, and autosave whenever the game redraws. */
-function resumeGame(saved,u){
-  const merge=(t,s)=>{for(const k of Object.keys(s)){const v=s[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&t[k]&&typeof t[k]==="object"&&!Array.isArray(t[k]))merge(t[k],v);else t[k]=v}};
-  merge(S,saved);S.over=false;S.player.name=u.username;S.player.team=S.player.team||u.team||"";
-  document.body.classList.remove("intro");render();go(SC[S.loc]?S.loc:"cabin");
-  setTimeout(()=>{if(!S.over&&!modalOn())say("Welcome back, "+S.player.name+". Your progress was restored.","Day "+(S.day+1))},400);
-}
-{const r0=render;render=function(){r0.apply(this,arguments);Account.touch()}}
 intro();
