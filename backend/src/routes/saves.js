@@ -10,7 +10,7 @@ module.exports = function savesRoutes(db) {
   r.get("/me", (req, res) => {
     const p = req.player;
     res.json({
-      playerId: p.playerId, name: p.name, version: p.version,
+      playerId: p.playerId, name: p.name, username: p.username || null, team: p.team || "", version: p.version,
       updatedAt: p.updatedAt, state: p.state || null,
     });
   });
@@ -29,6 +29,17 @@ module.exports = function savesRoutes(db) {
     } catch (e) {
       if (e instanceof VersionConflictError)
         return next(new ApiError(409, "version_conflict", "Save was changed elsewhere", { currentVersion: e.currentVersion }));
+      if (e instanceof NotFoundError) return next(new ApiError(404, "not_found", "Player not found"));
+      next(e);
+    }
+  });
+
+  // Start over: wipes saved progress but keeps the account.
+  r.delete("/me", async (req, res, next) => {
+    try {
+      const cur = await db.resetState(req.player.playerId);
+      res.json({ version: cur.version });
+    } catch (e) {
       if (e instanceof NotFoundError) return next(new ApiError(404, "not_found", "Player not found"));
       next(e);
     }
