@@ -28,19 +28,27 @@ const DAYS=[
   ["Brew herbal tea",()=>S.d5.tea>=1,()=>Math.min(1,S.d5.tea)+"/1"],
   ["Eat a cooked meal",()=>S.d5.ate,()=>+S.d5.ate+"/1"],
   ["Take medicine and survive 5 minutes",()=>S.d5.done,()=>S.d5.took?(S.d5.done?"done":fmt(D5-S.d5.t)+" left"):"not taken"]]},
- {h:"Day 6: Repair the car",p:"Coming next. The prototype ends here.",req:null}];
+ {h:"Day 6: Petrol and repairs",p:"The car is your way out. Pay for each job, then solve its dot puzzle. All five jobs cost ₹1000 in total. Short on cash? Chop wood, forage or fish to earn more.",req:[
+  ["Find the key (₹100)",()=>S.d6.done.key,()=>+!!S.d6.done.key+"/1"],
+  ["Get the petrol from the locked cabinet (₹300)",()=>S.d6.done.petrol,()=>+!!S.d6.done.petrol+"/1"],
+  ["Oil the engine (₹150)",()=>S.d6.done.oil,()=>+!!S.d6.done.oil+"/1"],
+  ["Find a spare part in the workshop (₹300)",()=>S.d6.done.part,()=>+!!S.d6.done.part+"/1"],
+  ["Clear the snow off the car (₹150)",()=>S.d6.done.clean,()=>+!!S.d6.done.clean+"/1"]]},
+ {h:"Day 7: The tunnel opens",p:"The snow has cleared. Pack up in the cabin, then start the car and drive home.",req:[
+  ["Pack up in the cabin",()=>S.d7.packed,()=>+S.d7.packed+"/1"],
+  ["Drive out of the tunnel",()=>false,()=>"0/1"]]}];
 const SLEEP=[["Warmth 60 or more",()=>S.st.w>=60],["Hunger 50 or more",()=>S.st.h>=50],["Thirst 50 or more",()=>S.st.t>=50]];
-let S={over:false,d4:{rec:{},made:[]},d5:{herbs:0,tea:0,took:false,t:0,done:false,ate:false},d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0},st:{w:55,h:70,t:70,e:90}};
+let S={over:false,d6:{paid:{},done:{}},d7:{packed:false},d4:{rec:{},made:[]},d5:{herbs:0,tea:0,took:false,t:0,done:false,ate:false},d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0,mushroom:0,fish:0,herb:0,jam:0,soup:0,grill:0,tea:0,medicine:0},st:{w:55,h:70,t:70,e:90}};
 const clamp=v=>Math.max(0,Math.min(100,v));
 
 function render(){
   const tm=["Morning","Noon","Evening","Night"][Math.min(3,Math.floor(S.a/4))];
-  $("pill").innerHTML=`<span>📅 Day ${S.day+1}</span><span>☀️ ${tm}</span><span>🪙 ${S.coins}</span>${Math.min(S.st.w,S.st.h,S.st.t)<=20?"<span>⚠️ Low!</span>":""}${pillX()}`;
+  $("pill").innerHTML=`<span>📅 Day ${S.day+1}</span><span>☀️ ${tm}</span><span>₹${S.coins}</span>${Math.min(S.st.w,S.st.h,S.st.t)<=20?"<span>⚠️ Low!</span>":""}${pillX()}`;
   const rows=[["🌡️","Warmth","w","#d9453a"],["🍖","Hunger","h","#f0a030"],["💧","Thirst","t","#4aa3e8"],["⚡","Energy","e","#5cc24a"]];
   $("stats").innerHTML=rows.map(r=>`<div class="st"><span>${r[0]}</span><div class="tr" title="${r[1]}"><i style="width:${S.st[r[2]]}%;background:${r[3]}"></i></div></div>`).join("");
   const items=Object.keys(IT).filter(k=>S.inv[k]>0);
   let h=`<button class="sl axe" aria-label="Axe">🪓</button>`;
-  for(let i=0;i<Math.max(5,items.length);i++){const k=items[i];h+=k?`<button class="sl" data-k="${k}" aria-label="${IT[k][1]}">${IT[k][0]}<small>${S.inv[k]}</small></button>`:`<button class="sl" disabled></button>`}
+  for(let i=0;i<Math.max(8,items.length);i++){const k=items[i];h+=k?`<button class="sl" data-k="${k}" aria-label="${IT[k][1]}">${IT[k][0]}<small>${S.inv[k]}</small></button>`:`<button class="sl" disabled></button>`}
   $("bar").innerHTML=h;
   document.querySelectorAll(".sl[data-k]").forEach(b=>b.onclick=()=>use(b.dataset.k));
   checkDeath();
@@ -65,8 +73,8 @@ function close(){if(S.over)return;$("modal").classList.remove("on");$("card").in
 function say(t,t2){open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>${t2||""}</h3><p style="margin:0">${t}</p></div></div><button class="pb" id="ok">OK</button>`);$("ok").onclick=close}
 function tick(){S.a++;const s=S.st;s.e=clamp(s.e-(S.day==4?9:5));s.h=clamp(s.h-3);s.t=clamp(s.t-4);if(S.loc!="inside")s.w=clamp(s.w-5)}
 function win(items,coins,msg){
-  for(const k in items)S.inv[k]+=items[k];S.coins+=coins;tick();render();
-  open(`<h3>${msg}</h3><div class="rw">${Object.entries(items).map(([k,v])=>`+${v} ${IT[k][0]}`).join("  ")}  +${coins} 🪙</div><p>${Object.keys(items).length?"Added to your hotbar.":"Nicely done."}</p><button class="pb" id="ok">Continue</button>`);$("ok").onclick=close}
+  for(const k in items)S.inv[k]+=items[k];coins*=3;S.coins+=coins;tick();render();
+  open(`<h3>${msg}</h3><div class="rw">${Object.entries(items).map(([k,v])=>`+${v} ${IT[k][0]}`).join("  ")}  +₹${coins}</div><p>${Object.keys(items).length?"Added to your hotbar.":"Nicely done."}</p><button class="pb" id="ok">Continue</button>`);$("ok").onclick=close}
 function fail(m,r){open(`<h3>${m}</h3><button class="pb" id="r">Try again</button><button class="pb alt" id="c">Leave</button>`);$("r").onclick=r;$("c").onclick=close}
 function tired(){if(S.st.e<5){say("You’re too tired. Rest or sleep in the cabin first.","Exhausted");return true}return false}
 
@@ -109,8 +117,8 @@ function fire(){const d=S.day==2?S.d3:null;open(`<h3>Fireplace</h3><p>The fire i
   $("a").onclick=()=>{if(S.inv.wood<1){say("No wood to burn. Chop some at the lumber camp.","Out of wood");return}S.inv.wood--;S.cnt.fire++;S.st.w=clamp(S.st.w+20);close()}}
 function bed(){const ok=done()&&ready();open(`<h3>Bed</h3>${checks()}<p style="margin-top:8px">${ok?"All set. Sleep to start the next day.":"Finish the checklist to sleep. You can still rest."}</p><button class="pb" id="s" ${ok?"":"disabled"}>Sleep until day ${S.day+2}</button><button class="pb alt" id="r">Rest a while (+30 energy)</button><button class="pb alt" id="c">Close</button>`);
   $("c").onclick=close;$("r").onclick=()=>{S.st.e=clamp(S.st.e+30);S.st.h=clamp(S.st.h-5);S.a++;close()};
-  $("s").onclick=()=>{if(S.day>=5)return;const warm=S.d3.sq>=3;S.day++;S.a=0;S.cnt={melt:0,fire:0,chop:0,berry:0};["berries","mushroom","fish","herb"].forEach(k=>S.inv[k]=Math.floor(S.inv[k]/2));S.st.e=100;S.st.h=clamp(S.st.h-15);S.st.t=clamp(S.st.t-15);S.st.w=clamp(S.st.w-(warm?0:10));drawHS();render();
-    say(S.day==1?"You slept by the embers. Berries left in your pack spoiled overnight, so keep food in the fridge. The wind is louder today.":S.day==2?"The night was bitterly cold. There must be some old blankets somewhere in this cabin.":S.day==3?"Clean blankets kept you warm all night. But the pantry is almost bare and the berries won’t last.":S.day==4?"You wake up shivering with a fever and aching limbs. Everything feels slower.":"The fever has broken. The prototype ends here.","Day "+(S.day+1))}}
+  $("s").onclick=()=>{if(S.day>=6)return;const warm=S.d3.sq>=3;S.day++;S.a=0;S.cnt={melt:0,fire:0,chop:0,berry:0};["berries","mushroom","fish","herb"].forEach(k=>S.inv[k]=Math.floor(S.inv[k]/2));S.st.e=100;S.st.h=clamp(S.st.h-15);S.st.t=clamp(S.st.t-15);S.st.w=clamp(S.st.w-(warm?0:10));drawHS();render();
+    say(S.day==1?"You slept by the embers. Berries left in your pack spoiled overnight, so keep food in the fridge. The wind is louder today.":S.day==2?"The night was bitterly cold. There must be some old blankets somewhere in this cabin.":S.day==3?"Clean blankets kept you warm all night. But the pantry is almost bare and the berries won’t last.":S.day==4?"You wake up shivering with a fever and aching limbs. Everything feels slower.":S.day==5?"The fever has broken, but the car still won’t start. Today is repair day. Every job costs money and needs a puzzle.":"You wake to silence. The wind has stopped and sunlight pours through the window. The tunnel must be open!","Day "+(S.day+1))}}
 function checks(){const d=DAYS[S.day];return (d.req?`<p style="margin:6px 0 2px">Objectives</p>`+d.req.map(x=>ck(x[0],x[1](),x[2]())).join(""):"")+`<p style="margin:10px 0 2px">Before you sleep</p>`+SLEEP.map(x=>ck(x[0],x[1]())).join("")}
 function goal(){const d=DAYS[S.day];open(`<h3>${d.h}</h3><p>${d.p}</p>${checks()}<button class="pb" id="ok">OK</button>`);$("ok").onclick=close}
 function store(key,name,ok){
@@ -130,6 +138,58 @@ function pillX(){const d=S.d3,e=S.d5;let x="";
   if(S.day==2&&d.hung&&d.sq<3)x+=`<span id="cd">${d.due?"💧 Squeeze blankets!":"⏳ "+(60-d.t)+"s"}</span>`;
   if(S.day==4&&e.took&&!e.done)x+=`<span id="cd5">🤒 ${fmt(D5-e.t)}</span>`;else if(S.day==4&&!e.done)x+="<span>🤒 Sick</span>";return x}
 setInterval(()=>{const d=S.d3;if(S.over||!d.hung||d.sq>=3||d.due)return;d.t++;if(d.t>=60){d.due=true;render()}else{const c=$("cd");if(c)c.textContent="⏳ "+(60-d.t)+"s"}},1000);
+
+/* Day 6: paid repair jobs, each a connect-the-dots puzzle */
+const JOBS={key:["Find the key",100,4,3],petrol:["Get the petrol",300,5,4],oil:["Oil the engine",150,4,3],part:["Find a spare part",300,5,4],clean:["Clear the snow",150,4,3]};
+const JDONE={key:"You find a small brass key. The locked cabinet in the workshop can be opened now.",petrol:"You open the cabinet and fill a can with petrol.",oil:"The engine is freshly oiled.",part:"You find the spare part on a workshop shelf.",clean:"You brush the packed snow off the engine and wheels."};
+const PAL=["#e5484d","#3b82f6","#f5c542","#3fb950","#d97bf0"];
+function job(k){const d=S.d6,[n,cost]=JOBS[k];
+  if(d.done[k])return say("That job is already finished.","Done");if(tired())return;if(d.paid[k])return dots(k);
+  open(`<h3>${n}</h3><p>This job costs ₹${cost}. You have ₹${S.coins}.</p><button class="pb" id="p">Pay ₹${cost} and start</button><button class="pb alt" id="c">Not now</button>`);
+  $("c").onclick=close;$("p").onclick=()=>{if(S.coins<cost)return say(`You’re ₹${cost-S.coins} short. Chop wood, forage or fish to earn more.`,"Not enough ₹");S.coins-=cost;d.paid[k]=true;render();dots(k)}}
+function dots(k){const [n,,N,K]=JOBS[k];let prs=null;
+  for(let a=0;a<300&&!prs;a++){const used=Array.from({length:N},()=>Array(N).fill(0)),out=[];let ok=true;
+    for(let i=0;i<K&&ok;i++){let fin=false;
+      for(let t=0;t<40&&!fin;t++){let r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N);if(used[r][c])continue;
+        const p=[[r,c]];used[r][c]=1;const L=N+Math.floor(Math.random()*N);
+        for(let s=0;s<L;s++){const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(d=>[r+d[0],c+d[1]]).filter(q=>q[0]>=0&&q[0]<N&&q[1]>=0&&q[1]<N&&!used[q[0]][q[1]]);if(!nb.length)break;const q=nb[Math.floor(Math.random()*nb.length)];r=q[0];c=q[1];p.push(q);used[r][c]=1}
+        if(p.length>=4){out.push([p[0],p[p.length-1]]);fin=true}else p.forEach(q=>used[q[0]][q[1]]=0)}
+      if(!fin)ok=false}
+    if(ok)prs=out}
+  if(!prs)prs=[[[0,0],[0,N-1]],[[1,0],[1,N-1]],[[2,0],[2,N-1]]].slice(0,K);
+  const dot=Array.from({length:N},()=>Array(N).fill(-1)),own=Array.from({length:N},()=>Array(N).fill(-1)),paths=prs.map(()=>[]);let cur=-1,fin=false;
+  prs.forEach((p,i)=>{dot[p[0][0]][p[0][1]]=i;dot[p[1][0]][p[1][1]]=i});
+  open(`<h3>${n}</h3><p>Drag to connect each pair of same-coloured dots. Paths can’t cross.</p><div class="dg" id="dg" style="grid-template-columns:repeat(${N},1fr)"></div><button class="pb alt" id="c">Leave (you keep your payment)</button>`);$("c").onclick=close;
+  const g=$("dg"),trunc=(k,len)=>{paths[k].slice(len).forEach(q=>own[q[0]][q[1]]=-1);paths[k]=paths[k].slice(0,len)};
+  const cell=e=>{const b=g.getBoundingClientRect(),c=Math.floor((e.clientX-b.left)/b.width*N),r=Math.floor((e.clientY-b.top)/b.height*N);return r<0||c<0||r>=N||c>=N?null:[r,c]};
+  const comp=k=>{const p=paths[k],l=p[p.length-1];return p.length>1&&dot[l[0]][l[1]]==k&&(l[0]!=p[0][0]||l[1]!=p[0][1])};
+  const draw=()=>{g.innerHTML="";for(let r=0;r<N;r++)for(let c=0;c<N;c++){const d=document.createElement("div");d.className="dc";if(own[r][c]>=0)d.style.background=PAL[own[r][c]]+"cc";if(dot[r][c]>=0)d.innerHTML=`<i style="background:${PAL[dot[r][c]]}"></i>`;g.appendChild(d)}};
+  g.onpointerdown=e=>{e.preventDefault();if(fin)return;g.setPointerCapture(e.pointerId);const q=cell(e);if(!q)return;const [r,c]=q;
+    if(dot[r][c]>=0){cur=dot[r][c];trunc(cur,0);paths[cur]=[[r,c]]}
+    else if(own[r][c]>=0){cur=own[r][c];trunc(cur,paths[cur].findIndex(p=>p[0]==r&&p[1]==c)+1)}draw()};
+  g.onpointermove=e=>{if(cur<0||fin)return;const q=cell(e);if(!q)return;const [r,c]=q,p=paths[cur],l=p[p.length-1];
+    if((r==l[0]&&c==l[1])||Math.abs(r-l[0])+Math.abs(c-l[1])!=1)return;
+    const i=p.findIndex(x=>x[0]==r&&x[1]==c);
+    if(i>=0)trunc(cur,i+1);
+    else if(dot[r][c]>=0&&dot[r][c]!=cur)return;
+    else if(own[r][c]>=0&&own[r][c]!=cur)return;
+    else{p.push([r,c]);if(dot[r][c]==cur)cur=-1;else own[r][c]=cur}
+    draw();if(paths.every((_,j)=>comp(j))){fin=true;S.d6.done[k]=true;tick();render();say(JDONE[k],"Job done")}};
+  g.onpointerup=g.onpointercancel=()=>{cur=-1};draw()}
+function workshop(){S.day==5?job("part"):say("Tools hang on the wall. They’ll matter once the car needs fixing.","Workshop")}
+function cabinet(){if(!S.d6.done.key&&!S.d6.done.petrol)return say("The metal cabinet is locked. Find the key first. Try the drawers inside the cabin.","Locked");job("petrol")}
+function car(){const d=S.d6;
+  if(S.day==6)return S.d7.packed?drive():say("Pack up your things in the cabin first.","Not yet");
+  if(S.day<5)return say("The engine is dead and the tank is empty. Fix it once the fever passes and you have the money.","Car");
+  open(`<h3>The car</h3><p>It needs petrol, a spare part, oil and a clear engine.</p>${[["petrol","Petrol in the tank"],["part","Spare part fitted"],["oil","Engine oiled"],["clean","Snow cleared"]].map(x=>ck(x[1],d.done[x[0]])).join("")}<button class="pb" id="o">🛢️ Oil the engine (₹150)</button><button class="pb" id="n">🧽 Clear the snow (₹150)</button><button class="pb alt" id="c">Close</button>`);
+  $("o").onclick=()=>job("oil");$("n").onclick=()=>job("clean");$("c").onclick=close}
+/* Day 7: pack up, drive home, ending */
+function pack(){const d=S.d7;if(d.packed)return say("You’re packed and ready. Head to the car.","Packed");d.packed=true;tick();render();say("You roll up the blankets, stash the food and bank the fire. Time to go home. Head to the car.","Packed up")}
+function drive(){const s=S.st,avg=Math.round((s.w+s.h+s.t+s.e)/4),stored=[...Object.values(S.box.fridge),...Object.values(S.box.cupboard)].reduce((a,b)=>a+b,0);
+  const pts=avg+Math.min(30,Math.floor(S.coins/20))+Math.min(20,stored*2)+(S.d3.sq>=3?10:0)+(S.d5.done?10:0);
+  const rk=pts>=130?["Master survivor","⭐⭐⭐","You planned ahead, stocked up and stayed warm. You didn’t just survive the week, you owned it."]:pts>=90?["Seasoned survivor","⭐⭐","A few close calls, but you kept your head and made it home in one piece."]:["Barely made it","⭐","Cold, hungry and worn out, but you made it. Next time, stock up and keep the fire going."];
+  open(`<h3>🏠 Home at last</h3><p>The engine roars to life. You drive out through the open tunnel into bright sunlight, and a few hours later you pull up at home.</p><div class="rw">${rk[1]} ${rk[0]}</div><p>${rk[2]}</p><div style="text-align:left"><div class="ck">📅 Days survived: 7</div><div class="ck">🌡️ Average condition: ${avg}%</div><div class="ck">💰 Money left: ₹${S.coins}</div><div class="ck">🥫 Food stored: ${stored}</div><div class="ck">🛌 Blankets dried: ${S.d3.sq>=3?"yes":"no"}</div><div class="ck">🤒 Fever beaten: ${S.d5.done?"yes":"no"}</div><div class="ck">⭐ Score: ${pts} / 170</div></div><button class="pb" id="again">Play again</button>`);
+  $("again").onclick=()=>location.reload()}
 
 /* Day 4: kitchen, recipe pipe puzzles, fishing */
 const RC={jam:["Berry jam",{berries:4}],soup:["Mushroom soup",{mushroom:2,water:1}],grill:["Grilled fish",{fish:1,wood:1}],tea:["Herbal tea",{herb:1,water:1}],medicine:["Medicine",{herb:3,water:1}]};
@@ -173,8 +233,8 @@ const EAT={jam:{h:35},soup:{h:30,w:15},grill:{h:45},tea:{w:15,t:20}};
 function eat(k){const e=EAT[k],s=S.st;S.inv[k]--;if(e.h)s.h=clamp(s.h+e.h);if(e.w)s.w=clamp(s.w+e.w);if(e.t)s.t=clamp(s.t+e.t);if(S.day==4&&k!="tea")S.d5.ate=true;render()}
 function takeMed(){const d=S.d5;if(S.day!=4)return say("You’re not sick right now.","Medicine");if(d.took)return say("You already took your medicine. Hold on until it works.","Medicine");
   S.inv.medicine--;d.took=true;d.t=0;render();say("You swallow the bitter medicine. It needs 5 minutes to work. Your bars will drop faster meanwhile, so eat, drink and keep warm. Resting won’t shorten the wait.","Medicine taken")}
-setInterval(()=>{if(S.over||S.day!=4)return;const d=S.d5,s=S.st;s.e=clamp(s.e-(d.took&&!d.done?.1:.05));
-  if(d.took&&!d.done){s.w=clamp(s.w-.12);s.h=clamp(s.h-.1);s.t=clamp(s.t-.12);d.t++;
+setInterval(()=>{if(S.over||S.day!=4)return;const d=S.d5,s=S.st;s.e=clamp(s.e-(d.took&&!d.done?.18:.05));
+  if(d.took&&!d.done){s.w=clamp(s.w-.22);s.h=clamp(s.h-.18);s.t=clamp(s.t-.22);d.t++;
     if(d.t>=D5){d.done=true;render();say("The fever finally breaks. The medicine worked and you feel like yourself again.","Recovered")}else{const c=$("cd5");if(c)c.textContent="🤒 "+fmt(D5-d.t)}}
   const bi=$("stats").querySelectorAll(".tr i");["w","h","t","e"].forEach((k,i)=>bi[i]&&(bi[i].style.width=s[k]+"%"));checkDeath()},1000);
 
@@ -247,10 +307,11 @@ function squeeze(){const d=S.d3;let v=0,run=true,last=0;
 const SC={
  cabin:{hs:[
   [30,47,"🚪 Enter cabin",()=>go("inside")],
-  [62,53,"🚗 Car",()=>say("The engine is dead and the tank is empty. You’ll need petrol and a spare part. (Day 6)","Car")],
-  [52,40,"🧰 Workshop",()=>say("Tools hang on the wall. They’ll matter once the car needs fixing.","Workshop")],
+  [62,53,"🚗 Car",car],
+  [52,40,"🧰 Workshop",workshop],
   [91,24,"🚧 Tunnel",()=>say("The tunnel is buried under snow. Rescue crews say it will take a week.","Tunnel")],
-  [93,56,"🪧 Forest trail",()=>go("forest")]]},
+  [93,56,"🪧 Forest trail",()=>go("forest")],
+  [68,45,"🗄️ Locked cabinet",cabinet,5]]},
  forest:{hs:[
   [22,32,"🧊 Frozen pond",()=>gather("🧊","snow",8,"Break ice")],
   [37,64,"❄️ Snow drift",()=>gather("❄️","snow",8,"Gather snow")],
@@ -259,14 +320,14 @@ const SC={
   [49,23,"🪵 Fallen log",chop],
   [85,66,"🪵 Log stack",chop],
   [86,35,"🪧 Lumber camp",()=>go("woods")],
-  [30,50,"🍄 Mushrooms",()=>gather("🍄","mushroom",7,"Pick mushrooms"),[3,4]],
+  [30,50,"🍄 Mushrooms",()=>gather("🍄","mushroom",7,"Pick mushrooms"),[3,4,5]],
   [62,74,"🌿 Winter herbs",()=>gather("🌿","herb",6,"Pick herbs"),4]]},
  woods:{hs:[
   [69,41,"🪓 Chop logs",chop],
   [63,22,"🪵 Fallen log",chop],
   [30,68,"🧊 Frozen lake",()=>gather("🧊","snow",8,"Break ice")],
   [90,50,"🪧 Back to cabin",()=>go("cabin")],
-  [16,67,"🎣 Ice fishing",fishing,[3,4]]]},
+  [16,67,"🎣 Ice fishing",fishing,[3,4,5]]]},
  inside:{hs:[
   [72,24,"🔥 Fireplace",fire],
   [22,42,"🛏️ Bed",bed],
@@ -279,7 +340,9 @@ const SC={
   [34,40,"🧹 Bedroom floor",()=>sweep("bedroom"),2],
   [58,58,"🧹 Living room",()=>sweep("living"),2],
   [52,78,"🧹 Dining area",()=>sweep("dining"),2],
-  [70,42,"🪵 Drying stand",stand,2]]}
+  [70,42,"🪵 Drying stand",stand,2],
+  [87,50,"🔑 Drawer",()=>job("key"),5],
+  [50,58,"🎒 Pack up",pack,6]]}
 };
 const SP={cabin:[45,78,4,97,20],forest:[45,80,6,94,22],woods:[50,80,3,96,14],inside:[50,84,12,88,10]};
 const BK={
@@ -332,5 +395,5 @@ $("bag").onclick=goal;
 $("exp").onclick=()=>{open(`<h3>Explore</h3><p>Where to?</p><button class="pb" data-l="cabin">🏠 Cabin yard</button><button class="pb" data-l="forest">🌲 Forest</button><button class="pb" data-l="woods">🪓 Lumber camp</button><button class="pb alt" id="c">Stay here</button>`);
   $("card").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>go(b.dataset.l));$("c").onclick=close};
 $("hero").src=IMG.sprite;render();go("cabin");requestAnimationFrame(t=>{lastT=t;frame(t)});
-open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>Warmth Quest</h3><p style="margin:0">Heading home from a long trip, you find the tunnel buried by snow. Crews need a week to clear it, with a storm on the way. The only shelter is an empty cabin nearby. Survive seven days.</p></div></div><button class="pb" id="ok">Start day 1</button>`);
+open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>Snowed in</h3><p style="margin:0">Heading home from a long trip, you find the tunnel buried by snow. Crews need a week to clear it, with a storm on the way. The only shelter is an empty cabin nearby. Survive seven days.</p></div></div><button class="pb" id="ok">Start day 1</button>`);
 $("ok").onclick=()=>{close();goal()};
