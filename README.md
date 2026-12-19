@@ -240,10 +240,8 @@ node backend/tests/e2e-flow.js
 - [x] **Step 1: Backend.** Structured Express API, DynamoDB and local stores, auth, validation, versioned saves, tests, docs
 - [x] **Step 2: Connect the current game to the API.** Auto-save, "Continue" on load, conflict handling
 - [x] **Accounts and saving (v1.2).** Sign up / log in, Continue or Restart, Warmth Quest main page, DynamoDB on LocalStack
-- [ ] **Step 3: Phaser foundation.** Boot, Preload, World and UI scenes, with the four locations ported
-- [ ] **Step 4: Days 1 to 3 on Phaser.** Same gameplay, plus coins and the chest
 - [x] **Days 4 to 7** Recipes, fever, petrol and repairs, the ending (in the current game)
-- [ ] **Step 5: Polish and deploy.** Leaderboard, Phaser port of Days 4 to 7, deploy
+- [x] **Step 5: Polish** Leaderboard, Phaser port of Days 4 to 7
 
 ## Deploy
 
