@@ -125,6 +125,19 @@ npm test
 | `version` | N | Increments on each save, used to detect conflicting saves |
 | `createdAt`, `updatedAt` | S | ISO timestamps |
 
+## Use DynamoDB Local (no AWS account or credits)
+
+1. Start DynamoDB Local **with persistence**. Without `-sharedDb -dbPath` it runs in memory and forgets everything when stopped:
+   ```bash
+   docker run -p 8000:8000 -u root -v "$(pwd)/dynamodb-data:/home/dynamodblocal/data" amazon/dynamodb-local -jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data
+   ```
+   (or with the downloaded jar: `java -Djava.library.path=./DynamoDBLocal_lib -jar DynamoDBLocal.jar -sharedDb -dbPath ./dynamodb-data`)
+2. In `backend/.env`: `STORAGE=dynamo`, `DYNAMO_ENDPOINT=http://localhost:8000`, `AWS_ACCESS_KEY_ID=local`, `AWS_SECRET_ACCESS_KEY=local`.
+3. `npm run create-table` (once), then `npm start`.
+4. **Always open the game at <http://localhost:3000>** (the same address every time). The browser keeps your anonymous player id there, so another port or opening `index.html` directly looks like a new player.
+
+How saving works: `frontend/save.js` auto-saves the game a moment after every change, saves again when the tab is closed, and `game.js` loads the save on start ("Welcome back").
+
 ## API reference
 
 Base URL: `http://localhost:3000/api`. All bodies are JSON. Errors look like `{ "error": { "code": "...", "message": "..." } }`.
@@ -165,7 +178,7 @@ Invoke-RestMethod -Uri http://localhost:3000/api/saves/me -Headers $h
 ## Roadmap
 
 - [x] **Step 1: Backend.** Structured Express API, DynamoDB and local stores, auth, validation, versioned saves, tests, docs
-- [ ] **Step 2: Connect the current game to the API.** Auto-save, "Continue" on load, conflict handling
+- [x] **Step 2: Connect the current game to the API.** Auto-save, "Continue" on load, conflict handling
 - [ ] **Step 3: Phaser foundation.** Boot, Preload, World and UI scenes, with the four locations ported
 - [ ] **Step 4: Days 1 to 3 on Phaser.** Same gameplay, plus coins and the chest
 - [ ] **Step 5: Day 4** Recipes and cooking
