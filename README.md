@@ -2,7 +2,32 @@
 
 A browser survival game built for **AWS Winter Hacks 2026**. You are heading home from a long trip when a snowstorm buries the tunnel. Rescue crews say it will take a week to clear it. The only shelter is an empty cabin. Keep your **warmth, hunger, thirst and energy** up for seven days and make it out alive.
 
-> **Status:** playable, Days 1 to 7. Accounts, Continue/Restart and DynamoDB (LocalStack) saving added in v1.2. Phaser rewrite is in progress. See the [Roadmap](#roadmap).
+> **Status:** playable, Days 1 to 7. Accounts, Continue/Restart and DynamoDB (LocalStack) saving added in v1.2. See the [Roadmap](#roadmap).
+
+---
+
+## Team
+
+- [Dhara Savjani](https://github.com/dharasavjani99)
+- [Diya Patel](https://github.com/diyapatel-coder)
+- [Megha Patel](https://github.com/meghapatel313)
+- [Dhruv Savjani](https://github.com/dhruvsavjani909-lab)
+
+---
+
+## Screenshots
+
+### Story Introduction
+![Story Introduction](screenshots/story-intro.png)
+
+### Main Menu
+![Warmth Quest Main Menu](screenshots/title-screen.png)
+
+### Cabin Gameplay
+![Cabin Gameplay](screenshots/cabin-gameplay.png)
+
+### Forest Mini-game
+![Chop Wood Mini-game](screenshots/forest-minigame.png)
 
 ---
 
@@ -39,23 +64,22 @@ Survival rules:
 
 | Layer | Tech |
 |---|---|
-| Game (current) | Vanilla JavaScript, HTML, CSS (DOM and canvas mini-games) |
-| Game (next) | [Phaser 3](https://phaser.io/) (scenes, sprites, tilemaps, physics) |
+| Game | Vanilla JavaScript, HTML, CSS (DOM and canvas mini-games) |
 | Backend | Node.js 18+, Express 4 |
 | Database | Amazon DynamoDB. Locally it runs in [LocalStack](https://www.localstack.cloud/) (Docker). A JSON-file mode exists for quick tests |
 | Tests | Node's built-in test runner, plus a DynamoDB emulator (dynalite) so the DynamoDB code is tested without Docker |
 
 ## Project structure
 
-```
+```text
 Winter_Hacks_Warmth_Quest/
 ├── frontend/                 # The game, served as static files
 │   ├── index.html
 │   ├── style.css
 │   ├── account.js            # Sign up / log in, Continue or Restart, autosave
 │   ├── snow.js               # Snowfall + frost decoration
-│   ├── game.js               # Game logic, story intro and main page (to be ported to Phaser scenes)
-│   ├── main_page.jpg         # Title picture behind the Play button (add yours here)
+│   ├── game.js               # Game logic, story intro and main page
+│   ├── main_page.jpg         # Title picture behind the Play button
 │   └── *.jpg / *.png         # Backgrounds and sprites
 ├── backend/
 │   ├── server.js             # Entry point: waits for the database, creates the table, starts the API
@@ -77,6 +101,7 @@ Winter_Hacks_Warmth_Quest/
 │   ├── scripts/              # create-table.js, db-check.js
 │   ├── tests/                # api.test.js, dynamo.test.js, e2e-flow.js (browser, optional)
 │   └── .env.example
+├── screenshots/              # README gameplay screenshots
 ├── docker-compose.yml        # LocalStack (DynamoDB)
 ├── .env.example              # Only for docker compose (LocalStack image / token)
 ├── package.json              # Convenience scripts
@@ -163,7 +188,7 @@ Base URL: `http://localhost:3000/api`. All bodies are JSON. Errors look like `{ 
 
 **Auth headers** for protected routes:
 
-```
+```text
 Authorization: Bearer <token>
 X-Player-Id: <playerId>
 ```
@@ -242,6 +267,7 @@ node backend/tests/e2e-flow.js
 - [x] **Step 3: Accounts and saving (v1.2).** Sign up / log in, Continue or Restart, Warmth Quest main page, DynamoDB on LocalStack
 - [x] **Step 4: Days 4 to 7** Recipes, fever, petrol and repairs, the ending (in the current game)
 - [x] **Step 5: Polish and Touches**
+
 ## Deploy
 
 The frontend is static and can live on GitHub Pages, Netlify or Vercel (publish `frontend/`, and point it at your API URL). The backend runs on any Node host (AWS App Runner, Elastic Beanstalk, Render, Railway) with `npm start`. Give it an IAM role with DynamoDB access to the table instead of access keys, and remove `DYNAMO_ENDPOINT` so it talks to real AWS.
