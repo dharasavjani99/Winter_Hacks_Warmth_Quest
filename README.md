@@ -18,16 +18,16 @@ A browser survival game built for **AWS Winter Hacks 2026**. You are heading hom
 ## Screenshots
 
 ### Story Introduction
-![Story Introduction](screenshots/story-intro.png)
+![Story Introduction](screenshots/story_intro.png)
 
 ### Main Menu
-![Warmth Quest Main Menu](screenshots/title-screen.png)
+![Warmth Quest Main Menu](screenshots/title_screen.png)
 
 ### Cabin Gameplay
-![Cabin Gameplay](screenshots/cabin-gameplay.png)
+![Cabin Gameplay](screenshots/cabin_gameplay.png)
 
 ### Forest Mini-game
-![Chop Wood Mini-game](screenshots/forest-minigame.png)
+![Chop Wood Mini-game](screenshots/forest_minigame.png)
 
 ---
 
