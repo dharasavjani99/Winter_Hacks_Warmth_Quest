@@ -1,4 +1,4 @@
-const IMG={cabin:"cabin.jpg",forest:"forest.jpg",woods:"woods.jpg",inside:"inside.jpg",hero:"hero.jpg",sprite:"sprite.png"};
+const IMG={cabin:"cabin.jpg",forest:"forest.jpg",woods:"woods.jpg",inside:"inside.jpg",hero:"hero.jpg",sprite:"sprite.png",intro1:"intro1.jpg",intro2:"intro2.jpg",home:"home.jpg",cabinOpen:"cabin_open.jpg",cabinCut:"cabin_cut.jpg"};
 const $=i=>document.getElementById(i);
 const IT={snow:["❄️","Snow"],wood:["🪵","Wood"],water:["💧","Water"],berries:["🍓","Berries"],mushroom:["🍄","Mushroom"],fish:["🐟","Fish"],herb:["🌿","Herb"],jam:["🍯","Berry jam"],soup:["🍲","Mushroom soup"],grill:["🍣","Grilled fish"],tea:["🍵","Herbal tea"],medicine:["💊","Medicine"]};
 const C=k=>S.cnt[k],I=k=>S.inv[k];
@@ -38,7 +38,7 @@ const DAYS=[
   ["Pack up in the cabin",()=>S.d7.packed,()=>+S.d7.packed+"/1"],
   ["Drive out of the tunnel",()=>false,()=>"0/1"]]}];
 const SLEEP=[["Warmth 60 or more",()=>S.st.w>=60],["Hunger 50 or more",()=>S.st.h>=50],["Thirst 50 or more",()=>S.st.t>=50]];
-let S={over:false,d6:{paid:{},done:{}},d7:{packed:false},d4:{rec:{},made:[]},d5:{herbs:0,tea:0,took:false,t:0,done:false,ate:false},d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0,mushroom:0,fish:0,herb:0,jam:0,soup:0,grill:0,tea:0,medicine:0},st:{w:55,h:70,t:70,e:90}};
+let S={over:false,player:{name:"Traveller",team:""},d6:{paid:{},done:{}},d7:{packed:false},d4:{rec:{},made:[]},d5:{herbs:0,tea:0,took:false,t:0,done:false,ate:false},d3:{found:[],washed:false,stand:false,hung:false,sq:0,due:false,t:0,swept:[],dumped:0},day:0,coins:0,a:0,loc:"cabin",cnt:{melt:0,fire:0,chop:0,berry:0},box:{fridge:{},cupboard:{}},inv:{snow:0,wood:1,water:0,berries:0,mushroom:0,fish:0,herb:0,jam:0,soup:0,grill:0,tea:0,medicine:0},st:{w:55,h:70,t:70,e:90}};
 const clamp=v=>Math.max(0,Math.min(100,v));
 
 function render(){
@@ -73,7 +73,7 @@ function close(){if(S.over)return;$("modal").classList.remove("on");$("card").in
 function say(t,t2){open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>${t2||""}</h3><p style="margin:0">${t}</p></div></div><button class="pb" id="ok">OK</button>`);$("ok").onclick=close}
 function tick(){S.a++;const s=S.st;s.e=clamp(s.e-(S.day==4?9:5));s.h=clamp(s.h-3);s.t=clamp(s.t-4);if(S.loc!="inside")s.w=clamp(s.w-5)}
 function win(items,coins,msg){
-  for(const k in items)S.inv[k]+=items[k];coins*=3;S.coins+=coins;tick();render();
+  for(const k in items)S.inv[k]+=items[k];coins*=2;S.coins+=coins;tick();render();
   open(`<h3>${msg}</h3><div class="rw">${Object.entries(items).map(([k,v])=>`+${v} ${IT[k][0]}`).join("  ")}  +₹${coins}</div><p>${Object.keys(items).length?"Added to your hotbar.":"Nicely done."}</p><button class="pb" id="ok">Continue</button>`);$("ok").onclick=close}
 function fail(m,r){open(`<h3>${m}</h3><button class="pb" id="r">Try again</button><button class="pb alt" id="c">Leave</button>`);$("r").onclick=r;$("c").onclick=close}
 function tired(){if(S.st.e<5){say("You’re too tired. Rest or sleep in the cabin first.","Exhausted");return true}return false}
@@ -140,42 +140,47 @@ function pillX(){const d=S.d3,e=S.d5;let x="";
 setInterval(()=>{const d=S.d3;if(S.over||!d.hung||d.sq>=3||d.due)return;d.t++;if(d.t>=60){d.due=true;render()}else{const c=$("cd");if(c)c.textContent="⏳ "+(60-d.t)+"s"}},1000);
 
 /* Day 6: paid repair jobs, each a connect-the-dots puzzle */
-const JOBS={key:["Find the key",100,4,3],petrol:["Get the petrol",300,5,4],oil:["Oil the engine",150,4,3],part:["Find a spare part",300,5,4],clean:["Clear the snow",150,4,3]};
+const JOBS={key:["Find the key",100,5,3],petrol:["Get the petrol",300,6,5],oil:["Oil the engine",150,5,4],part:["Find a spare part",300,6,5],clean:["Clear the snow",150,5,4]};
 const JDONE={key:"You find a small brass key. The locked cabinet in the workshop can be opened now.",petrol:"You open the cabinet and fill a can with petrol.",oil:"The engine is freshly oiled.",part:"You find the spare part on a workshop shelf.",clean:"You brush the packed snow off the engine and wheels."};
 const PAL=["#e5484d","#3b82f6","#f5c542","#3fb950","#d97bf0"];
 function job(k){const d=S.d6,[n,cost]=JOBS[k];
   if(d.done[k])return say("That job is already finished.","Done");if(tired())return;if(d.paid[k])return dots(k);
   open(`<h3>${n}</h3><p>This job costs ₹${cost}. You have ₹${S.coins}.</p><button class="pb" id="p">Pay ₹${cost} and start</button><button class="pb alt" id="c">Not now</button>`);
   $("c").onclick=close;$("p").onclick=()=>{if(S.coins<cost)return say(`You’re ₹${cost-S.coins} short. Chop wood, forage or fish to earn more.`,"Not enough ₹");S.coins-=cost;d.paid[k]=true;render();dots(k)}}
-function dots(k){const [n,,N,K]=JOBS[k];let prs=null;
-  for(let a=0;a<300&&!prs;a++){const used=Array.from({length:N},()=>Array(N).fill(0)),out=[];let ok=true;
-    for(let i=0;i<K&&ok;i++){let fin=false;
-      for(let t=0;t<40&&!fin;t++){let r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N);if(used[r][c])continue;
-        const p=[[r,c]];used[r][c]=1;const L=N+Math.floor(Math.random()*N);
-        for(let s=0;s<L;s++){const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(d=>[r+d[0],c+d[1]]).filter(q=>q[0]>=0&&q[0]<N&&q[1]>=0&&q[1]<N&&!used[q[0]][q[1]]);if(!nb.length)break;const q=nb[Math.floor(Math.random()*nb.length)];r=q[0];c=q[1];p.push(q);used[r][c]=1}
-        if(p.length>=4){out.push([p[0],p[p.length-1]]);fin=true}else p.forEach(q=>used[q[0]][q[1]]=0)}
-      if(!fin)ok=false}
-    if(ok)prs=out}
-  if(!prs)prs=[[[0,0],[0,N-1]],[[1,0],[1,N-1]],[[2,0],[2,N-1]]].slice(0,K);
+function dots(k){const [n,cost,N,K]=JOBS[k];
+  /* random full-board path (snake plus backbite shuffles), cut into K pairs, so a full fill always exists */
+  let path=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)path.push([r,r%2?N-1-c:c]);
+  for(let i=0;i<600;i++){if(Math.random()<.5)path.reverse();const m={};path.forEach((p,x)=>m[p[0]*N+p[1]]=x);const e=path[path.length-1],
+      nb=[[1,0],[-1,0],[0,1],[0,-1]].map(d=>[e[0]+d[0],e[1]+d[1]]).filter(q=>q[0]>=0&&q[0]<N&&q[1]>=0&&q[1]<N),q=nb[Math.floor(Math.random()*nb.length)],j=m[q[0]*N+q[1]];
+    if(j<path.length-2)path=path.slice(0,j+1).concat(path.slice(j+1).reverse())}
+  const lens=Array(K).fill(3);for(let rest=N*N-3*K;rest>0;rest--)lens[Math.floor(Math.random()*K)]++;
+  const prs=[];let st=0;lens.forEach(L=>{prs.push([path[st],path[st+L-1]]);st+=L});
   const dot=Array.from({length:N},()=>Array(N).fill(-1)),own=Array.from({length:N},()=>Array(N).fill(-1)),paths=prs.map(()=>[]);let cur=-1,fin=false;
   prs.forEach((p,i)=>{dot[p[0][0]][p[0][1]]=i;dot[p[1][0]][p[1][1]]=i});
-  open(`<h3>${n}</h3><p>Drag to connect each pair of same-coloured dots. Paths can’t cross.</p><div class="dg" id="dg" style="grid-template-columns:repeat(${N},1fr)"></div><button class="pb alt" id="c">Leave (you keep your payment)</button>`);$("c").onclick=close;
-  const g=$("dg"),trunc=(k,len)=>{paths[k].slice(len).forEach(q=>own[q[0]][q[1]]=-1);paths[k]=paths[k].slice(0,len)};
-  const cell=e=>{const b=g.getBoundingClientRect(),c=Math.floor((e.clientX-b.left)/b.width*N),r=Math.floor((e.clientY-b.top)/b.height*N);return r<0||c<0||r>=N||c>=N?null:[r,c]};
-  const comp=k=>{const p=paths[k],l=p[p.length-1];return p.length>1&&dot[l[0]][l[1]]==k&&(l[0]!=p[0][0]||l[1]!=p[0][1])};
-  const draw=()=>{g.innerHTML="";for(let r=0;r<N;r++)for(let c=0;c<N;c++){const d=document.createElement("div");d.className="dc";if(own[r][c]>=0)d.style.background=PAL[own[r][c]]+"cc";if(dot[r][c]>=0)d.innerHTML=`<i style="background:${PAL[dot[r][c]]}"></i>`;g.appendChild(d)}};
+  open(`<h3>${n}</h3><p>Connect each pair of same-coloured dots. Paths can’t cross. Fill every square for a ₹${Math.round(cost*.25)} refund.</p><svg id="dg" viewBox="0 0 ${N} ${N}" style="width:100%;aspect-ratio:1;touch-action:none;user-select:none;background:#1b120b;border:3px solid var(--edge);border-radius:10px"></svg><p id="ds" style="margin-top:8px"></p><button class="pb alt" id="rs">Reset</button><button class="pb alt" id="c">Leave (you keep your payment)</button>`);
+  $("c").onclick=close;const g=$("dg");
+  const trunc=(k,len)=>{paths[k].slice(len).forEach(q=>own[q[0]][q[1]]=-1);paths[k]=paths[k].slice(0,len)};
+  const comp=k=>{const p=paths[k];if(p.length<2)return false;const l=p[p.length-1];return dot[l[0]][l[1]]==k&&(l[0]!=p[0][0]||l[1]!=p[0][1])};
+  const cell=e=>{const b=g.getBoundingClientRect(),x=(e.clientX-b.left-3)/(b.width-6),y=(e.clientY-b.top-3)/(b.height-6),c=Math.floor(x*N),r=Math.floor(y*N);return r<0||c<0||r>=N||c>=N?null:[r,c]};
+  const draw=()=>{let h="";for(let i=1;i<N;i++)h+=`<path d="M${i} 0V${N}M0 ${i}H${N}" stroke="#3a281a" stroke-width=".04"/>`;
+    paths.forEach((p,i)=>{if(p.length>1)h+=`<polyline points="${p.map(q=>(q[1]+.5)+","+(q[0]+.5)).join(" ")}" fill="none" stroke="${PAL[i]}" stroke-width=".46" stroke-linecap="round" stroke-linejoin="round" opacity="${comp(i)?1:.8}"/>`});
+    prs.forEach((p,i)=>p.forEach(q=>h+=`<circle cx="${q[1]+.5}" cy="${q[0]+.5}" r=".3" fill="${PAL[i]}" ${comp(i)?'stroke="#fff" stroke-width=".07"':""}/>`));
+    g.innerHTML=h;let f=0,cn=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(own[r][c]>=0||dot[r][c]>=0)f++;paths.forEach((_,i)=>{if(comp(i))cn++});
+    $("ds").textContent=`Connected ${cn}/${K}   Filled ${Math.round(f/(N*N)*100)}%`;return [cn,f]};
+  const step=(r,c)=>{const p=paths[cur],i=p.findIndex(x=>x[0]==r&&x[1]==c);
+    if(i>=0){trunc(cur,i+1);return true}
+    if(dot[r][c]>=0&&dot[r][c]!=cur)return false;if(own[r][c]>=0&&own[r][c]!=cur)return false;
+    p.push([r,c]);if(dot[r][c]==cur)cur=-1;else own[r][c]=cur;return true};
   g.onpointerdown=e=>{e.preventDefault();if(fin)return;g.setPointerCapture(e.pointerId);const q=cell(e);if(!q)return;const [r,c]=q;
     if(dot[r][c]>=0){cur=dot[r][c];trunc(cur,0);paths[cur]=[[r,c]]}
     else if(own[r][c]>=0){cur=own[r][c];trunc(cur,paths[cur].findIndex(p=>p[0]==r&&p[1]==c)+1)}draw()};
-  g.onpointermove=e=>{if(cur<0||fin)return;const q=cell(e);if(!q)return;const [r,c]=q,p=paths[cur],l=p[p.length-1];
-    if((r==l[0]&&c==l[1])||Math.abs(r-l[0])+Math.abs(c-l[1])!=1)return;
-    const i=p.findIndex(x=>x[0]==r&&x[1]==c);
-    if(i>=0)trunc(cur,i+1);
-    else if(dot[r][c]>=0&&dot[r][c]!=cur)return;
-    else if(own[r][c]>=0&&own[r][c]!=cur)return;
-    else{p.push([r,c]);if(dot[r][c]==cur)cur=-1;else own[r][c]=cur}
-    draw();if(paths.every((_,j)=>comp(j))){fin=true;S.d6.done[k]=true;tick();render();say(JDONE[k],"Job done")}};
-  g.onpointerup=g.onpointercancel=()=>{cur=-1};draw()}
+  g.onpointermove=e=>{if(cur<0||fin)return;const q=cell(e);if(!q)return;
+    for(let i=0;i<4&&cur>=0;i++){const p=paths[cur],l=p[p.length-1],dr=q[0]-l[0],dc=q[1]-l[1];if(!dr&&!dc)break;const v=Math.abs(dr)>=Math.abs(dc);
+      if(!step(v?l[0]+Math.sign(dr):l[0],v?l[1]:l[1]+Math.sign(dc)))break}
+    const [cn,f]=draw();
+    if(cn==K){fin=true;S.d6.done[k]=true;tick();let msg=JDONE[k];if(f==N*N){const b=Math.round(cost*.25);S.coins+=b;msg+=` Perfect fill! ₹${b} refunded.`}render();say(msg,"Job done")}};
+  g.onpointerup=g.onpointercancel=()=>{cur=-1};
+  $("rs").onclick=()=>{if(fin)return;for(let i=0;i<K;i++)trunc(i,0);draw()};draw()}
 function workshop(){S.day==5?job("part"):say("Tools hang on the wall. They’ll matter once the car needs fixing.","Workshop")}
 function cabinet(){if(!S.d6.done.key&&!S.d6.done.petrol)return say("The metal cabinet is locked. Find the key first. Try the drawers inside the cabin.","Locked");job("petrol")}
 function car(){const d=S.d6;
@@ -185,10 +190,11 @@ function car(){const d=S.d6;
   $("o").onclick=()=>job("oil");$("n").onclick=()=>job("clean");$("c").onclick=close}
 /* Day 7: pack up, drive home, ending */
 function pack(){const d=S.d7;if(d.packed)return say("You’re packed and ready. Head to the car.","Packed");d.packed=true;tick();render();say("You roll up the blankets, stash the food and bank the fire. Time to go home. Head to the car.","Packed up")}
-function drive(){const s=S.st,avg=Math.round((s.w+s.h+s.t+s.e)/4),stored=[...Object.values(S.box.fridge),...Object.values(S.box.cupboard)].reduce((a,b)=>a+b,0);
+function drive(){open(`<img src="${IMG.home}" alt="You finally made it home" style="width:100%;border:3px solid var(--edge);border-radius:10px"><p style="margin-top:10px">The engine roars to life and you drive out through the open tunnel. As night falls, ${S.player.name} pulls up at home. ♥</p><button class="pb" id="nx">Continue</button>`);$("nx").onclick=results}
+function results(){const s=S.st,avg=Math.round((s.w+s.h+s.t+s.e)/4),stored=[...Object.values(S.box.fridge),...Object.values(S.box.cupboard)].reduce((a,b)=>a+b,0);
   const pts=avg+Math.min(30,Math.floor(S.coins/20))+Math.min(20,stored*2)+(S.d3.sq>=3?10:0)+(S.d5.done?10:0);
   const rk=pts>=130?["Master survivor","⭐⭐⭐","You planned ahead, stocked up and stayed warm. You didn’t just survive the week, you owned it."]:pts>=90?["Seasoned survivor","⭐⭐","A few close calls, but you kept your head and made it home in one piece."]:["Barely made it","⭐","Cold, hungry and worn out, but you made it. Next time, stock up and keep the fire going."];
-  open(`<h3>🏠 Home at last</h3><p>The engine roars to life. You drive out through the open tunnel into bright sunlight, and a few hours later you pull up at home.</p><div class="rw">${rk[1]} ${rk[0]}</div><p>${rk[2]}</p><div style="text-align:left"><div class="ck">📅 Days survived: 7</div><div class="ck">🌡️ Average condition: ${avg}%</div><div class="ck">💰 Money left: ₹${S.coins}</div><div class="ck">🥫 Food stored: ${stored}</div><div class="ck">🛌 Blankets dried: ${S.d3.sq>=3?"yes":"no"}</div><div class="ck">🤒 Fever beaten: ${S.d5.done?"yes":"no"}</div><div class="ck">⭐ Score: ${pts} / 170</div></div><button class="pb" id="again">Play again</button>`);
+  open(`<h3>🏠 ${S.player.name}, you made it!</h3><p>Seven days snowed in, and you survived every one.</p><div class="rw">${rk[1]} ${rk[0]}</div><p>${rk[2]}</p><div style="text-align:left"><div class="ck">📅 Days survived: 7</div><div class="ck">🌡️ Average condition: ${avg}%</div><div class="ck">💰 Money left: ₹${S.coins}</div><div class="ck">🥫 Food stored: ${stored}</div><div class="ck">🛌 Blankets dried: ${S.d3.sq>=3?"yes":"no"}</div><div class="ck">🤒 Fever beaten: ${S.d5.done?"yes":"no"}</div><div class="ck">⭐ Score: ${pts} / 170</div></div><button class="pb" id="again">Play again</button>`);
   $("again").onclick=()=>location.reload()}
 
 /* Day 4: kitchen, recipe pipe puzzles, fishing */
@@ -309,7 +315,7 @@ const SC={
   [30,47,"🚪 Enter cabin",()=>go("inside")],
   [62,53,"🚗 Car",car],
   [52,40,"🧰 Workshop",workshop],
-  [91,24,"🚧 Tunnel",()=>say("The tunnel is buried under snow. Rescue crews say it will take a week.","Tunnel")],
+  [91,24,"🚧 Tunnel",()=>S.day==6?say("The tunnel is open! Pack up and drive home.","Tunnel"):say("The tunnel is buried under snow. Rescue crews say it will take a week.","Tunnel")],
   [93,56,"🪧 Forest trail",()=>go("forest")],
   [68,45,"🗄️ Locked cabinet",cabinet,5]]},
  forest:{hs:[
@@ -356,7 +362,7 @@ const modalOn=()=>$("modal").classList.contains("on");
 function go(id,pos){
   const sc=$("scene");sc.classList.add("out");
   setTimeout(()=>{
-    S.loc=id;$("bg").src=IMG[id];
+    S.loc=id;$("bg").src=(id=="cabin"&&S.day==6)?IMG.cabinOpen:IMG[id];
     drawHS();
     const s=pos?[pos[0],pos[1]]:SP[id];P.x=s[0];P.y=s[1];tgt=null;place();
     sc.classList.remove("out");close();
@@ -384,7 +390,7 @@ function frame(t){
   }
   requestAnimationFrame(frame)}
 const kn=e=>e.key.length==1?e.key.toLowerCase():e.key;
-addEventListener("keydown",e=>{if(modalOn())return;const k=kn(e);
+addEventListener("keydown",e=>{if(modalOn()||document.body.classList.contains("intro")||/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=kn(e);
   if(["w","a","s","d","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(k))e.preventDefault();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(k=="e"||k==" "||k=="Enter"){const n=nearest();if(n)n[3]()}else keys[k]=true});
@@ -395,5 +401,17 @@ $("bag").onclick=goal;
 $("exp").onclick=()=>{open(`<h3>Explore</h3><p>Where to?</p><button class="pb" data-l="cabin">🏠 Cabin yard</button><button class="pb" data-l="forest">🌲 Forest</button><button class="pb" data-l="woods">🪓 Lumber camp</button><button class="pb alt" id="c">Stay here</button>`);
   $("card").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>go(b.dataset.l));$("c").onclick=close};
 $("hero").src=IMG.sprite;render();go("cabin");requestAnimationFrame(t=>{lastT=t;frame(t)});
-open(`<div class="row"><img src="${IMG.hero}" alt="Your character"><div><h3>Snowed in</h3><p style="margin:0">Heading home from a long trip, you find the tunnel buried by snow. Crews need a week to clear it, with a storm on the way. The only shelter is an empty cabin nearby. Survive seven days.</p></div></div><button class="pb" id="ok">Start day 1</button>`);
-$("ok").onclick=()=>{close();goal()};
+function intro(){const el=$("intro"),nm=()=>S.player.name;
+  const title=()=>{el.innerHTML=`<div class="ibox"><div style="font-size:54px">❄️</div><h1>Snowed In</h1><p>A 7-day winter survival story</p><label>Your name<input id="nm" maxlength="16" placeholder="Enter your name" autocomplete="off"></label><label>College or team (optional)<input id="tm" maxlength="24" autocomplete="off"></label><button class="pb" id="go">Start the game</button><p class="sm">Move with WASD or arrow keys, interact with E. Your details stay on this device.</p></div>`;
+    $("go").onclick=()=>{const v=$("nm").value.trim();if(!v){$("nm").classList.add("bad");$("nm").placeholder="Please enter your name";$("nm").focus();return}S.player.name=v;S.player.team=$("tm").value.trim();slide(0)}};
+  const SL=()=>[
+    {img:"intro1",t:`${nm()} had been away on a long trip, and the road home finally felt close.`},
+    {img:"intro2",t:`But up ahead, the tunnel was completely buried in snow. There was no way through.`},
+    {img:"intro2",dim:1,t:`📞 ${nm()} calls the road authority.<br><b>Authority:</b> “I’m sorry, a heavy snowstorm is on its way. We won’t be able to clear the tunnel for a week.”<br><b>${nm()}:</b> “A whole week?!”`},
+    {img:"cabinCut",t:`Through the falling snow, ${nm()} spots a house nearby. It’s empty and abandoned. With nowhere else to go, ${nm()} decides to stay there until the tunnel opens.<br><b>Survive 7 days and find your way home.</b>`}];
+  const slide=i=>{const L=SL(),s=L[i],last=i==L.length-1;
+    el.innerHTML=`<div class="cs"><img class="${s.dim?"dim":""}" src="${IMG[s.img]}" alt=""><div class="cap">${s.t}</div><div class="ib"><button class="pb alt" id="sk">Skip</button><button class="pb" id="nx">${last?"Begin Day 1":"Next"}</button></div></div>`;
+    const end=()=>{document.body.classList.remove("intro");render();goal()};
+    $("sk").onclick=end;$("nx").onclick=()=>last?end():slide(i+1)};
+  title()}
+intro();
