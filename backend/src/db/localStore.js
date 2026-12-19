@@ -2,7 +2,7 @@
 // Lets you develop with zero AWS setup.
 const fs = require("fs");
 const path = require("path");
-const { NotFoundError, VersionConflictError } = require("../errors");
+const { NotFoundError, VersionConflictError, UsernameTakenError } = require("../errors");
 
 module.exports = function createLocalStore(file) {
   const abs = path.resolve(file);
@@ -18,10 +18,31 @@ module.exports = function createLocalStore(file) {
 
   return {
     kind: "local",
+    async init() { return { file: abs }; },
     async createPlayer(item) {
       if (data[item.playerId]) throw new Error("player exists");
       data[item.playerId] = item;
       persist();
+    },
+    async createAccount(item) {
+      const taken = Object.values(data).some((p) => p.usernameKey === item.usernameKey);
+      if (taken) throw new UsernameTakenError();
+      data[item.playerId] = item;
+      persist();
+    },
+    async getPlayerByUsername(key) {
+      const p = Object.values(data).find((x) => x.usernameKey === key);
+      return p ? structuredClone(p) : null;
+    },
+    async setTokenHashes(id, hashes) {
+      if (!data[id]) throw new NotFoundError();
+      data[id].tokenHashes = hashes; persist();
+    },
+    async resetState(id) {
+      const cur = data[id];
+      if (!cur) throw new NotFoundError();
+      cur.state = null; cur.day = 0; cur.coins = 0; cur.version += 1; cur.updatedAt = new Date().toISOString();
+      persist(); return structuredClone(cur);
     },
     async getPlayer(id) {
       return data[id] ? structuredClone(data[id]) : null;

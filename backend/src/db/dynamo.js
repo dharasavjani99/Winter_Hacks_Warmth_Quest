@@ -3,9 +3,10 @@ const { DynamoDBClient } = require("@aws-sdk/client-dynamodb");
 const {
   DynamoDBDocumentClient, PutCommand, GetCommand, UpdateCommand, DeleteCommand,
 } = require("@aws-sdk/lib-dynamodb");
-const { NotFoundError, VersionConflictError } = require("../errors");
+const { NotFoundError, VersionConflictError, UsernameTakenError } = require("../errors");
+const { waitForDynamo, ensureTable } = require("./table");
 
-module.exports = function createDynamoStore({ region, table, endpoint }) {
+module.exports = function createDynamoStore({ region, table, endpoint, waitSeconds = 60 }) {
   const client = new DynamoDBClient({ region, ...(endpoint ? { endpoint } : {}) });
   const doc = DynamoDBDocumentClient.from(client, {
     marshallOptions: { removeUndefinedValues: true },
@@ -19,6 +20,13 @@ module.exports = function createDynamoStore({ region, table, endpoint }) {
 
   return {
     kind: "dynamo",
+    client,
+    // Called once before the server starts listening: waits for the database, creates the table if needed.
+    async init() {
+      await waitForDynamo(client, { seconds: waitSeconds, endpoint });
+      const created = await ensureTable(client, table);
+      return { table, created, endpoint: endpoint || "AWS" };
+    },
     getPlayer,
     async createPlayer(item) {
       await doc.send(new PutCommand({
@@ -54,7 +62,44 @@ module.exports = function createDynamoStore({ region, table, endpoint }) {
         throw new VersionConflictError(cur.version);
       }
     },
+    // Usernames are claimed with a marker item (playerId "u#<name>") so no extra index is needed.
+    async createAccount(item) {
+      try {
+        await doc.send(new PutCommand({
+          TableName: table,
+          Item: { playerId: "u#" + item.usernameKey, targetId: item.playerId },
+          ConditionExpression: "attribute_not_exists(playerId)",
+        }));
+      } catch (e) { if (isCondFail(e)) throw new UsernameTakenError(); throw e; }
+      try {
+        await doc.send(new PutCommand({ TableName: table, Item: item, ConditionExpression: "attribute_not_exists(playerId)" }));
+      } catch (e) {
+        // The username marker was written but the player was not: release the name so it isn't locked forever.
+        await doc.send(new DeleteCommand({ TableName: table, Key: { playerId: "u#" + item.usernameKey } })).catch(() => {});
+        throw e;
+      }
+    },
+    async getPlayerByUsername(key) {
+      const r = await doc.send(new GetCommand({ TableName: table, Key: { playerId: "u#" + key } }));
+      return r.Item ? getPlayer(r.Item.targetId) : null;
+    },
+    async setTokenHashes(id, hashes) {
+      await doc.send(new UpdateCommand({ TableName: table, Key: { playerId: id },
+        UpdateExpression: "SET tokenHashes = :h", ConditionExpression: "attribute_exists(playerId)", ExpressionAttributeValues: { ":h": hashes } }));
+    },
+    async resetState(id) {
+      try {
+        const r = await doc.send(new UpdateCommand({ TableName: table, Key: { playerId: id },
+          UpdateExpression: "SET #state = :n, #day = :z, coins = :z, updatedAt = :now, #ver = #ver + :one",
+          ConditionExpression: "attribute_exists(playerId)",
+          ExpressionAttributeNames: { "#state": "state", "#day": "day", "#ver": "version" },
+          ExpressionAttributeValues: { ":n": null, ":z": 0, ":now": new Date().toISOString(), ":one": 1 }, ReturnValues: "ALL_NEW" }));
+        return r.Attributes;
+      } catch (e) { if (isCondFail(e)) throw new NotFoundError(); throw e; }
+    },
     async deletePlayer(id) {
+      const p = await getPlayer(id);
+      if (p && p.usernameKey) await doc.send(new DeleteCommand({ TableName: table, Key: { playerId: "u#" + p.usernameKey } }));
       await doc.send(new DeleteCommand({ TableName: table, Key: { playerId: id } }));
     },
   };
