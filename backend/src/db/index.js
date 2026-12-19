@@ -6,6 +6,7 @@ function createStore() {
       region: config.region,
       table: config.table,
       endpoint: config.dynamoEndpoint,
+      waitSeconds: config.dynamoWaitSeconds,
     });
   }
   return require("./localStore")(config.localDbFile);

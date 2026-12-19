@@ -4,3 +4,5 @@ node_modules/
 *.log
 backend/data/
 *.tmp
+localstack-data/
+dynamodb-data/
