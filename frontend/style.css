@@ -50,3 +50,5 @@ html,body{margin:0;height:100%;background:#0b0810;color:var(--cream);font-family
 .sl{width:clamp(44px,6.5vw,66px);font-size:clamp(20px,3.2vw,32px)}.sl small{font-size:13px}
 #bar{max-width:calc(100vw - 150px)}
 @media (max-width:700px){#bar{bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 16px)}#pad,#act{bottom:calc(128px + env(safe-area-inset-bottom,0px))}}
+
+.dg{display:grid;gap:3px;margin:8px 0;touch-action:none;user-select:none}.dc{aspect-ratio:1;background:#1b120b;border:1px solid #4a3220;border-radius:4px}.dc i{display:block;width:64%;height:64%;border-radius:50%;margin:18%}
