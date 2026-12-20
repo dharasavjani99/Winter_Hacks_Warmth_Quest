@@ -1,4 +1,7 @@
 {
+  "_notice": "Sensitive fields such as player IDs, password hashes, and authentication tokens have been redacted for security and privacy.",
+  "_note": "This is a sanitized sample of a stored player record, provided for demonstration purposes.",
+
   "username": "Dhara",
   "state": {
     "day": 0,
