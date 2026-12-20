@@ -259,9 +259,15 @@ node backend/tests/e2e-flow.js
 
 ## AI Assistance and Acknowledgement
 
-We used Claude (Anthropic) as an AI assistant during the development of this project. It helped us understand concepts related to open-source AWS services, explore implementation approaches, debug code, and get suggestions for improving parts of the codebase.
+We used AI tools as supporting assistants during the development of this project.
 
-The core idea, storyline, gameplay design, day-by-day structure and mini-game concepts were conceived by our team, along with the art direction and the overall vision. Claude was used as a supporting tool for technical understanding and implementation, we directed the design throughout, reviewing each version and requesting changes. While all testing, verification, and evaluation were carried out by our team.
+**Claude (Anthropic)** was used to understand technical concepts related to open-source AWS services, explore implementation approaches, debug code, and get suggestions for improving parts of the codebase.
+
+**ChatGPT (OpenAI)** was used as an image creation and visual design assistance tool. It helped us translate our creative ideas and thoughts into visual representations, explore visual concepts, and create images used in the game's visual presentation and design.
+
+The core idea, storyline, gameplay design, day-by-day structure, mini-game concepts, and overall creative direction were conceived by our team. AI tools were used only as supporting resources for technical understanding, implementation assistance, and visual representation.
+
+Our team directed the creative process, reviewed the generated suggestions and visuals, made decisions regarding their use, and carried out the project's testing, verification, and evaluation independently.
 
 ## License
 
