@@ -102,6 +102,8 @@ Winter_Hacks_Warmth_Quest/
 │   ├── tests/                # api.test.js, dynamo.test.js, e2e-flow.js (browser, optional)
 │   └── .env.example
 ├── screenshots/              # README gameplay screenshots
+├── docs/
+│   └── sample_player_record.json  # Sanitized example of a saved player record
 ├── docker-compose.yml        # LocalStack (DynamoDB)
 ├── .env.example              # Only for docker compose (LocalStack image / token)
 ├── package.json              # Convenience scripts
@@ -204,6 +206,12 @@ What happens after you log in:
 - If a saved game can't be loaded, nothing is overwritten. You can reload to retry or choose Restart.
 - Game over or finishing Day 7 clears the save so the next login starts a new run.
 - DynamoDB needs no schema change for accounts: usernames are claimed with marker items (`playerId = "u#<username>"`). If creating the player fails after the name was claimed, the name is released again.
+
+### Example of a saved player record
+
+The [`docs/sample_player_record.json`](docs/sample_player_record.json) file contains a **sanitized example** of a stored player record. It shows the kind of gameplay information that is persisted, including the player's game state, inventory, stats, coins, save version and last-updated timestamp.
+
+Sensitive fields, including unique player identifiers, password hashes and authentication-token hashes, are intentionally omitted. The file is provided for documentation and demonstration; it is not a live database connection or a complete production record.
 
 **Main page picture:** `frontend/main_page.jpg` (it already contains the Warmth Quest logo) is shown with a Play button. If the file is missing, the game falls back to `cabin_cut.jpg` with a text title.
 
