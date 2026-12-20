@@ -261,7 +261,7 @@ node backend/tests/e2e-flow.js
 
 We used Claude (Anthropic) as an AI assistant during the development of this project. It helped us understand concepts related to open-source AWS services, explore implementation approaches, debug code, and get suggestions for improving parts of the codebase.
 
-The core idea, storyline, gameplay design, day-by-day structure and mini-game concepts were conceived by our team, along with the art direction and the overall vision. Claude was used as a supporting tool for technical understanding and implementation, while all testing, verification, and evaluation were carried out by our team.
+The core idea, storyline, gameplay design, day-by-day structure and mini-game concepts were conceived by our team, along with the art direction and the overall vision. Claude was used as a supporting tool for technical understanding and implementation, we directed the design throughout, reviewing each version and requesting changes. While all testing, verification, and evaluation were carried out by our team.
 
 ## License
 
