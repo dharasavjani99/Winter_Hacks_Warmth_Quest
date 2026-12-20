@@ -1,0 +1,22 @@
+{
+  "username": "Dhara",
+  "state": {
+    "day": 0,
+    "coins": 40,
+    "loc": "cabin",
+    "inv": {
+      "snow": 3,
+      "wood": 1,
+      "berries": 2,
+      "water": 0
+    },
+    "st": {
+      "w": 45,
+      "h": 64,
+      "t": 62,
+      "e": 80
+    }
+  },
+  "version": 28,
+  "updatedAt": "2026-12-20T04:11:08.024Z"
+}
